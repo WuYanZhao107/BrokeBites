@@ -111,6 +111,33 @@ class RoundIconButton extends StatelessWidget {
   }
 }
 
+/// 中英文切换：按钮上显示要切换到的语言。
+class LanguageToggleButton extends StatelessWidget {
+  const LanguageToggleButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.read(context);
+    final theme = Theme.of(context);
+    return IconButton(
+      tooltip: tr('Switch to English', '切换到中文'),
+      onPressed: state.toggleLang,
+      icon: SizedBox.square(
+        dimension: 24,
+        child: Center(
+          child: Text(
+            tr('EN', '中'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 主题切换：跟随系统 → 亮色 → 暗色。图标切换时旋转 + 淡入。
 class ThemeToggleButton extends StatelessWidget {
   const ThemeToggleButton({super.key});

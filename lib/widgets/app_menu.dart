@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
-import '../state/app_scope.dart';
 
 import 'adaptive_panel.dart';
 import 'feedback_form.dart';
@@ -33,7 +32,7 @@ Future<void> openGithub() async {
   );
 }
 
-/// 顶栏 / 侧栏右上角的"更多"菜单：推荐新店、意见反馈、切换语言、GitHub。
+/// 顶栏 / 侧栏右上角的"更多"菜单：推荐新店、意见反馈、GitHub。
 class AppMenuButton extends StatelessWidget {
   const AppMenuButton({super.key});
 
@@ -52,12 +51,6 @@ class AppMenuButton extends StatelessWidget {
           child: Text(tr('意见反馈', 'Send feedback')),
         ),
         const Divider(height: 1),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.translate),
-          onPressed: AppScope.read(context).toggleLang,
-          // 显示要切换到的语言
-          child: Text(tr('English', '中文')),
-        ),
         MenuItemButton(
           leadingIcon: const Icon(Icons.star_border),
           onPressed: () => unawaited(openGithub()),
