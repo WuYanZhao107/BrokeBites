@@ -28,7 +28,7 @@ flutter run -d chrome
 
 ## 连接 Supabase（真实数据）
 
-1. 在 [supabase.com](https://supabase.com) 新建项目，区域选 **Sydney**
+1. 在 [supabase.com](https://supabase.com) 新建项目，区域选 **Melourne**
 2. 控制台 → SQL Editor，粘贴 `supabase/migrations/0001_init.sql` 全部内容并运行
 3. 控制台 → Project Settings → API，复制 Project URL 和 publishable key（旧项目叫 anon key）
 4. 复制 `env.example.json` 为 `env.json`，填入上面两项（`env.json` 不会提交到 git）
