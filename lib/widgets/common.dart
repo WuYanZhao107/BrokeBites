@@ -77,15 +77,16 @@ class OpenStatusTag extends StatelessWidget {
 
 /// 折扣标签。
 class DealTag extends StatelessWidget {
-  DealTag({super.key, this.label = tr('有折扣', 'Deals')});
+  const DealTag({super.key, this.label});
 
-  final String label;
+  /// 不传时显示"有折扣"。
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final brand = context.brand;
     return Tag(
-      label: label,
+      label: label ?? tr('有折扣', 'Deals'),
       background: brand.dealBg,
       foreground: brand.dealFg,
       icon: Icons.local_offer,
