@@ -37,6 +37,12 @@ abstract final class AppConfig {
   static const int mapMaxNativeZoom =
       int.fromEnvironment('MAP_MAX_NATIVE_ZOOM', defaultValue: 19);
 
+  /// 推荐新店时"搜店名"用的地点搜索服务（Photon，基于 OpenStreetMap，免费无需密钥）。
+  static const String placeSearchUrl = String.fromEnvironment(
+    'PLACE_SEARCH_URL',
+    defaultValue: 'https://photon.komoot.io/api/',
+  );
+
   /// 拿不到定位时的参考点：Melbourne Central 附近。
   static const double fallbackLat = -37.8102;
   static const double fallbackLng = 144.9628;

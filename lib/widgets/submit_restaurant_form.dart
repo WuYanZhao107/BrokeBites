@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_exception.dart';
+import '../data/place_search.dart';
+import '../models/place.dart';
 import '../models/restaurant.dart';
 import '../models/submission.dart';
 import '../state/app_scope.dart';
@@ -15,8 +19,9 @@ import 'opening_hours_field.dart';
 
 /// 推荐一家新店。
 ///
-/// 能选的都用下拉 / 点选（菜系、区域、营业时间），人均只能输入数字，
-/// 避免格式填错。提交后进入待审核，管理员确认后才会出现在地图上。
+/// 店名输入后自动搜索，选中结果就带上地址、坐标和区域；搜不到可以手动填。
+/// 其余能选的都用下拉 / 点选（菜系、营业时间），人均只能输入数字，避免格式填错。
+/// 提交后进入待审核，管理员确认后才会出现在地图上。
 class SubmitRestaurantForm extends StatefulWidget {
   const SubmitRestaurantForm({super.key});
 
@@ -33,9 +38,24 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
   final _student = TextEditingController();
   final _notes = TextEditingController();
   final _contact = TextEditingController();
+  final _areaText = TextEditingController();
+  final _placeSearch = PlaceSearch();
 
   Cuisine? _cuisine;
-  Area? _area;
+
+  /// 从搜索结果里选中的地点；选中后地址、坐标、区域都用它的。
+  PlaceResult? _place;
+
+  /// 搜不到时切换成手动填写地址和区域。
+  bool _manual = false;
+  List<PlaceResult> _results = const [];
+  bool _searching = false;
+  bool _searched = false;
+  String? _searchError;
+  String? _placeError;
+  Timer? _debounce;
+  int _searchSeq = 0;
+
   HoursValue? _hours;
   LatLng? _location;
   bool _locating = false;
@@ -53,9 +73,11 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
       _student,
       _notes,
       _contact,
+      _areaText,
     ]) {
       controller.dispose();
     }
+    _debounce?.cancel();
     super.dispose();
   }
 
@@ -79,6 +101,92 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
     final text = value?.trim() ?? '';
     if (text.length < 3) return '写一下街道地址，方便我们核实';
     return null;
+  }
+
+  String? _validateArea(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return '写一下在哪个区，比如 Carlton';
+    if (text.length > 40) return '区域名太长了';
+    return null;
+  }
+
+  // ---- 搜索店名 ----
+
+  void _onNameChanged(String value) {
+    _debounce?.cancel();
+    if (_manual || _place != null) return;
+    _debounce = Timer(
+      const Duration(milliseconds: 450),
+      () => unawaited(_runSearch(value)),
+    );
+  }
+
+  Future<void> _runSearch(String query) async {
+    final seq = ++_searchSeq;
+    if (query.trim().length < 2) {
+      setState(() {
+        _results = const [];
+        _searched = false;
+        _searchError = null;
+      });
+      return;
+    }
+    setState(() {
+      _searching = true;
+      _searchError = null;
+    });
+    final near = AppScope.read(context).userLocation;
+    List<PlaceResult> results = const [];
+    String? error;
+    try {
+      results = await _placeSearch.search(query, near: near);
+    } on AppException catch (e) {
+      error = e.message;
+    } catch (_) {
+      error = '搜索出了点问题，可以手动填写地址';
+    }
+    // 只采用最后一次搜索的结果
+    if (!mounted || seq != _searchSeq) return;
+    setState(() {
+      _searching = false;
+      _searched = true;
+      _results = results;
+      _searchError = error;
+    });
+  }
+
+  void _pickPlace(PlaceResult place) {
+    _debounce?.cancel();
+    _searchSeq++;
+    setState(() {
+      _place = place;
+      _results = const [];
+      _searching = false;
+      _placeError = null;
+      _name.text = place.name;
+    });
+  }
+
+  void _clearPlace() {
+    setState(() {
+      _place = null;
+      _searched = false;
+    });
+    unawaited(_runSearch(_name.text));
+  }
+
+  void _setManual(bool manual) {
+    _debounce?.cancel();
+    _searchSeq++;
+    setState(() {
+      _manual = manual;
+      _place = null;
+      _results = const [];
+      _searching = false;
+      _searched = false;
+      _placeError = null;
+    });
+    if (!manual) unawaited(_runSearch(_name.text));
   }
 
   // ---- 定位 ----
@@ -112,8 +220,15 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
   // ---- 提交 ----
 
   Future<void> _submit() async {
-    setState(() => _submitError = null);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _submitError = null;
+      _placeError = !_manual && _place == null
+          ? '从搜索结果里选一家；搜不到的话点"手动填写地址"'
+          : null;
+    });
+    final valid = _formKey.currentState?.validate() ?? false;
+    if (!valid || _placeError != null) return;
+    final place = _place;
 
     final state = AppScope.read(context);
     final navigator = Navigator.of(context);
@@ -127,9 +242,9 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
           name: _name.text.trim(),
           pricePerPerson: double.parse(_price.text.trim()),
           cuisine: _cuisine!,
-          area: _area!,
-          address: _address.text.trim(),
-          location: _location,
+          area: place?.area ?? _areaText.text.trim(),
+          address: place?.address ?? _address.text.trim(),
+          location: place?.location ?? _location,
           deal: trimOrNull(_deal.text),
           studentDeal: trimOrNull(_student.text),
           openingHoursText: hours?.toText(),
@@ -152,6 +267,50 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
     }
   }
 
+  /// 手动填写：区域、地址、可选的当前位置。
+  List<Widget> _manualFields(BuildContext context, bool locating) => [
+        const SizedBox(height: Space.sm),
+        const FieldLabel('区域', required: true, hint: '店所在的 suburb'),
+        TextFormField(
+          controller: _areaText,
+          textInputAction: TextInputAction.next,
+          validator: _validateArea,
+          decoration: fieldDecoration(
+            context,
+            hint: '比如 CBD、Carlton、Box Hill',
+            prefixIcon: const Icon(Icons.map_outlined),
+          ),
+        ),
+        const SizedBox(height: Space.lg),
+        const FieldLabel('地址', required: true),
+        TextFormField(
+          controller: _address,
+          textInputAction: TextInputAction.next,
+          validator: _validateAddress,
+          decoration: fieldDecoration(
+            context,
+            hint: '比如 123 Swanston St',
+            prefixIcon: const Icon(Icons.place_outlined),
+          ),
+        ),
+        const SizedBox(height: Space.sm),
+        _LocationButton(
+          location: _location,
+          locating: locating,
+          message: _locationMessage,
+          onPressed: _useCurrentLocation,
+          onClear: () => setState(() => _location = null),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => _setManual(false),
+            icon: const Icon(Icons.search, size: 18),
+            label: const Text('改用搜索'),
+          ),
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
@@ -168,13 +327,36 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
       submitError: _submitError,
       onSubmit: _submit,
       children: [
-        const FieldLabel('店名', required: true),
+        FieldLabel(
+          '店名',
+          required: true,
+          hint: _manual ? null : '输入店名搜索，选中后自动填地址',
+        ),
         TextFormField(
           controller: _name,
           textInputAction: TextInputAction.next,
           validator: _validateName,
-          decoration: fieldDecoration(context, hint: '和 Google Maps 上的名字一致'),
+          onChanged: _onNameChanged,
+          decoration: fieldDecoration(
+            context,
+            hint: _manual ? '店名' : '比如 Saizeriya',
+            prefixIcon: Icon(_manual ? Icons.storefront_outlined : Icons.search),
+          ),
         ),
+        const SizedBox(height: Space.sm),
+        if (_manual)
+          ..._manualFields(context, locating)
+        else if (_place case final place?)
+          _PickedPlace(place: place, onClear: _clearPlace)
+        else
+          _SearchResults(
+            results: _results,
+            searching: _searching,
+            searched: _searched,
+            error: _searchError ?? _placeError,
+            onPick: _pickPlace,
+            onManual: () => _setManual(true),
+          ),
         gap,
         const FieldLabel('人均（澳元）', required: true, hint: '一个人吃饱大概多少钱'),
         TextFormField(
@@ -215,36 +397,6 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
               ),
           ],
           onChanged: (value) => setState(() => _cuisine = value),
-        ),
-        gap,
-        const FieldLabel('区域', required: true),
-        ChoicePillsField<Area>(
-          options: Area.values,
-          labelOf: (a) => a.label,
-          iconOf: (_) => Icons.map_outlined,
-          value: _area,
-          requiredMessage: '选一下区域',
-          onChanged: (value) => setState(() => _area = value),
-        ),
-        gap,
-        const FieldLabel('地址', required: true),
-        TextFormField(
-          controller: _address,
-          textInputAction: TextInputAction.next,
-          validator: _validateAddress,
-          decoration: fieldDecoration(
-            context,
-            hint: '比如 123 Swanston St',
-            prefixIcon: const Icon(Icons.place_outlined),
-          ),
-        ),
-        const SizedBox(height: Space.sm),
-        _LocationButton(
-          location: _location,
-          locating: locating,
-          message: _locationMessage,
-          onPressed: _useCurrentLocation,
-          onClear: () => setState(() => _location = null),
         ),
         gap,
         OpeningHoursField(onChanged: (value) => _hours = value),
@@ -339,6 +491,153 @@ class _LocationButton extends StatelessWidget {
             padding: const EdgeInsets.only(left: Space.md),
             child: Text(message!, style: theme.textTheme.bodySmall),
           ),
+      ],
+    );
+  }
+}
+
+/// 选中的地点：显示地址和区域，可以重新选。
+class _PickedPlace extends StatelessWidget {
+  const _PickedPlace({required this.place, required this.onClear});
+
+  final PlaceResult place;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final brand = context.brand;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.xs, Space.sm),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(Radii.md),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle, size: 20, color: brand.openFg),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(place.address, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: 2),
+                Text(
+                  '区域：${place.area} · 已带上坐标',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(onPressed: onClear, child: const Text('重选')),
+        ],
+      ),
+    );
+  }
+}
+
+/// 店名搜索结果列表。
+class _SearchResults extends StatelessWidget {
+  const _SearchResults({
+    required this.results,
+    required this.searching,
+    required this.searched,
+    required this.error,
+    required this.onPick,
+    required this.onManual,
+  });
+
+  final List<PlaceResult> results;
+  final bool searching;
+  final bool searched;
+  final String? error;
+  final ValueChanged<PlaceResult> onPick;
+  final VoidCallback onManual;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (searching)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: Space.sm),
+            child: LinearProgressIndicator(minHeight: 2),
+          ),
+        if (results.isNotEmpty)
+          Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: scheme.outlineVariant),
+              borderRadius: BorderRadius.circular(Radii.md),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (i, place) in results.indexed) ...[
+                  if (i > 0) Divider(height: 1, color: scheme.outlineVariant),
+                  InkWell(
+                    onTap: () => onPick(place),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.md,
+                        vertical: Space.sm,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.place_outlined, size: 20, color: scheme.primary),
+                          const SizedBox(width: Space.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  place.name,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(place.address, style: muted),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          )
+        else if (searched && !searching && error == null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.xs),
+            child: Text('没搜到，换个写法试试，或者手动填写', style: muted),
+          ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Text(
+              error!,
+              style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
+          ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: onManual,
+            icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+            label: const Text('搜不到？手动填写地址'),
+          ),
+        ),
       ],
     );
   }

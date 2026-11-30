@@ -42,7 +42,12 @@ flutter run -d chrome --dart-define-from-file=env.json
 
 ## 管理用户提交（推荐新店 / 纠错 / 反馈）
 
-先在 SQL Editor 里运行 `supabase/migrations/0002_submissions_feedback.sql`。
+先在 SQL Editor 里运行 `supabase/migrations/0002_submissions_feedback.sql`；
+收录范围扩大到全墨尔本后，再运行一次 `0005_all_melbourne.sql`（区域可以是任意 suburb）。
+
+用户推荐时输入店名会自动搜索（OpenStreetMap 的 Photon 服务），选中结果后地址、坐标、区域都自动带上，
+邮件里的审核命令直接运行即可；搜不到时用户会手动填，这种推荐审核时需要补坐标。
+连锁店重名时，审核会自动把名字改成 "店名 · 区域"。
 
 - **看收件箱**：控制台 → Table Editor → `admin_inbox`，所有提交按时间倒序，`needs_action = true` 的是待处理
 - **通过一家推荐**（SQL Editor）：

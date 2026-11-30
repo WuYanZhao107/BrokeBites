@@ -67,8 +67,10 @@ class AppState extends ChangeNotifier {
   // ---- 筛选 ----
   String _query = '';
   PriceFilter _price = PriceFilter.any;
+  DistanceFilter _distance = DistanceFilter.any;
   final Set<Cuisine> _cuisines = {};
-  Area? _area;
+  String? _area;
+  List<String> _areas = const [];
   bool _dealsOnly = false;
   bool _studentOnly = false;
   bool _openNow = false;
@@ -91,7 +93,11 @@ class AppState extends ChangeNotifier {
   String get query => _query;
   PriceFilter get price => _price;
   Set<Cuisine> get cuisines => Set.unmodifiable(_cuisines);
-  Area? get area => _area;
+  DistanceFilter get distance => _distance;
+  String? get area => _area;
+
+  /// 数据里出现过的所有区域，CBD、Carlton 在前。
+  List<String> get areas => _areas;
   bool get dealsOnly => _dealsOnly;
   bool get studentOnly => _studentOnly;
   bool get openNow => _openNow;
@@ -132,6 +138,7 @@ class AppState extends ChangeNotifier {
   /// 已启用的筛选条件数量（不含搜索词）。
   int get activeFilterCount => [
         _price != PriceFilter.any,
+        _distance != DistanceFilter.any,
         _cuisines.isNotEmpty,
         _area != null,
         _dealsOnly,
@@ -165,6 +172,9 @@ class AppState extends ChangeNotifier {
         const <String, RatingSummary>{},
       );
       _all = await restaurantRepository.fetchAll();
+      _areas = List.unmodifiable(
+        {for (final r in _all) r.area}.toList()..sort(Areas.compare),
+      );
       _ratings = await ratings;
       _status = LoadStatus.ready;
     } on AppException catch (e) {
@@ -209,7 +219,18 @@ class AppState extends ChangeNotifier {
     _recompute(resetPage: true);
   }
 
-  void setArea(Area? value) {
+  void setDistance(DistanceFilter value) {
+    _distance = value;
+    _recompute(resetPage: true);
+    // 按距离筛选时顺便请求定位，否则只能以市中心为准
+    if (value != DistanceFilter.any &&
+        _userLocation == null &&
+        _locationStatus != LocationStatus.locating) {
+      unawaited(locate());
+    }
+  }
+
+  void setArea(String? value) {
     _area = value;
     _recompute(resetPage: true);
   }
@@ -241,6 +262,7 @@ class AppState extends ChangeNotifier {
 
   void clearFilters() {
     _price = PriceFilter.any;
+    _distance = DistanceFilter.any;
     _cuisines.clear();
     _area = null;
     _dealsOnly = false;
@@ -323,9 +345,11 @@ class AppState extends ChangeNotifier {
 
     final keyword = _query.trim().toLowerCase();
     final maxPrice = _price.maxPrice;
+    final maxMeters = _distance.maxMeters;
 
     final result = _all.where((r) {
       if (maxPrice != null && r.pricePerPerson > maxPrice) return false;
+      if (maxMeters != null && _distances[r.id]! > maxMeters) return false;
       if (_cuisines.isNotEmpty && !_cuisines.contains(r.cuisine)) return false;
       if (_area != null && r.area != _area) return false;
       if (_dealsOnly && !r.hasDeal) return false;

@@ -31,7 +31,7 @@ class RestaurantCard extends StatelessWidget {
     final rating = state.ratingOf(r.id);
     final meta = [
       r.cuisine.label,
-      r.area.label,
+      r.area,
       formatDistance(state.distanceTo(r)),
     ].join(' · ');
 

@@ -25,7 +25,8 @@ class RestaurantSubmission {
   final String name;
   final double pricePerPerson;
   final Cuisine cuisine;
-  final Area area;
+  /// 所在区域（suburb），见 [Areas]。
+  final String area;
   final String address;
   final LatLng? location;
   final String? deal;
@@ -41,7 +42,7 @@ class RestaurantSubmission {
         'name': name,
         'price_per_person': pricePerPerson,
         'cuisine': cuisine.code,
-        'area': area.code,
+        'area': area,
         'address': address,
         if (location != null) 'lat': location!.latitude,
         if (location != null) 'lng': location!.longitude,

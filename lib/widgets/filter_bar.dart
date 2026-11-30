@@ -112,6 +112,18 @@ class FilterBar extends StatelessWidget {
         current: state.price,
         onSelected: state.setPrice,
       ),
+      _MenuPill<DistanceFilter>(
+        label: state.distance == DistanceFilter.any
+            ? '距离'
+            : state.distance.label,
+        icon: Icons.near_me_outlined,
+        selected: state.distance != DistanceFilter.any,
+        elevated: elevated,
+        options: DistanceFilter.values,
+        optionLabel: (d) => d.label,
+        current: state.distance,
+        onSelected: state.setDistance,
+      ),
       FilterPill(
         label: switch (state.cuisines.length) {
           0 => '菜系',
@@ -127,13 +139,13 @@ class FilterBar extends StatelessWidget {
           builder: (_) => const CuisinePicker(),
         ),
       ),
-      _MenuPill<Area?>(
-        label: state.area?.label ?? '区域',
+      _MenuPill<String?>(
+        label: state.area ?? '区域',
         icon: Icons.map_outlined,
         selected: state.area != null,
         elevated: elevated,
-        options: const [null, Area.cbd, Area.carlton],
-        optionLabel: (a) => a?.label ?? '全部区域',
+        options: [null, ...state.areas],
+        optionLabel: (a) => a ?? '全部区域',
         current: state.area,
         onSelected: state.setArea,
       ),

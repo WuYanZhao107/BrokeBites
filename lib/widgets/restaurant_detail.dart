@@ -65,7 +65,7 @@ class RestaurantDetail extends StatelessWidget {
                   Text(r.name, style: textTheme.titleLarge),
                   const SizedBox(height: Space.xxs),
                   Text(
-                    '${r.cuisine.label} · ${r.area.label} · '
+                    '${r.cuisine.label} · ${r.area} · '
                     '${formatDistance(distance)} · 步行 ${walkingMinutes(distance)} 分钟',
                     style: textTheme.bodySmall,
                   ),

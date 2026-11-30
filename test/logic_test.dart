@@ -1,4 +1,5 @@
 import 'package:brokebites/models/opening_hours.dart';
+import 'package:brokebites/models/place.dart';
 import 'package:brokebites/models/restaurant.dart';
 import 'package:brokebites/utils/format.dart';
 import 'package:brokebites/utils/geo.dart';
@@ -76,7 +77,7 @@ void main() {
       expect(r.name, '测试店');
       expect(r.pricePerPerson, 12.5);
       expect(r.cuisine, Cuisine.japanese);
-      expect(r.area, Area.carlton);
+      expect(r.area, Areas.carlton);
       expect(r.hasDeal, isFalse);
       expect(r.hasStudentDeal, isTrue);
       expect(r.freeTramZone, isTrue);
@@ -108,5 +109,52 @@ void main() {
       expect(meters, inInclusiveRange(1200, 1450));
       expect(walkingMinutes(meters), inInclusiveRange(15, 19));
     });
+  });
+
+  group('地点搜索结果', () {
+    Map<String, dynamic> feature(Map<String, dynamic> props, double lng, double lat) => {
+          'type': 'Feature',
+          'properties': props,
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [lng, lat],
+          },
+        };
+
+    test('解析店铺：地址、坐标、区域', () {
+      final place = PlaceResult.fromPhoton(feature({
+        'name': 'Saizeriya',
+        'osm_key': 'amenity',
+        'housenumber': '200',
+        'street': 'Rosamond Road',
+        'district': 'Maribyrnong',
+        'city': 'City of Maribyrnong',
+        'postcode': '3032',
+      }, 144.8875, -37.7735))!;
+      expect(place.name, 'Saizeriya');
+      expect(place.address, '200 Rosamond Road, Maribyrnong VIC 3032');
+      expect(place.area, 'Maribyrnong');
+      expect(place.location.latitude, closeTo(-37.7735, 1e-6));
+    });
+
+    test('邮编 3000 归为 CBD，3053 归为 Carlton', () {
+      expect(PlaceResult.areaFor(postcode: '3000', suburbs: ['Melbourne']), Areas.cbd);
+      expect(PlaceResult.areaFor(postcode: '3053', suburbs: [null]), Areas.carlton);
+      expect(
+        PlaceResult.areaFor(postcode: '3128', suburbs: [null, 'Box Hill', 'City of Whitehorse']),
+        'Box Hill',
+      );
+    });
+
+    test('街道、行政区、墨尔本以外的结果不要', () {
+      expect(PlaceResult.fromPhoton(feature({'name': 'Swanston Street', 'osm_key': 'highway'}, 144.96, -37.81)), isNull);
+      expect(PlaceResult.fromPhoton(feature({'name': 'Saizeriya', 'osm_key': 'amenity'}, 151.2, -33.87)), isNull);
+      expect(PlaceResult.fromPhoton(feature({'osm_key': 'amenity'}, 144.96, -37.81)), isNull);
+    });
+  });
+
+  test('区域排序：CBD、Carlton 在前', () {
+    final areas = ['Box Hill', 'Carlton', 'Abbotsford', 'CBD']..sort(Areas.compare);
+    expect(areas, ['CBD', 'Carlton', 'Abbotsford', 'Box Hill']);
   });
 }

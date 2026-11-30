@@ -29,20 +29,18 @@ enum Cuisine {
       );
 }
 
-/// 区域。
-enum Area {
-  cbd('CBD', 'CBD'),
-  carlton('Carlton', 'Carlton');
+/// 区域就是店所在的 suburb（比如 "Carlton"、"Box Hill"），市中心统一叫 "CBD"。
+/// 数据库里存纯文本，这里只放常用名字和排序规则。
+abstract final class Areas {
+  static const String cbd = 'CBD';
+  static const String carlton = 'Carlton';
 
-  const Area(this.code, this.label);
-
-  final String code;
-  final String label;
-
-  static Area fromCode(Object? code) => Area.values.firstWhere(
-        (a) => a.code == code,
-        orElse: () => Area.cbd,
-      );
+  /// CBD、Carlton 排最前，其余按字母顺序。
+  static int compare(String a, String b) {
+    int rank(String x) => switch (x) { cbd => 0, carlton => 1, _ => 2 };
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : a.toLowerCase().compareTo(b.toLowerCase());
+  }
 }
 
 /// 人均价格筛选档位。
@@ -56,6 +54,20 @@ enum PriceFilter {
 
   final String label;
   final double? maxPrice;
+}
+
+/// 距离筛选档位（以你的位置为准；没开定位时以市中心为准）。
+enum DistanceFilter {
+  any('距离不限', null),
+  m500('500 米内', 500),
+  km1('1 公里内', 1000),
+  km2('2 公里内', 2000),
+  km5('5 公里内', 5000);
+
+  const DistanceFilter(this.label, this.maxMeters);
+
+  final String label;
+  final double? maxMeters;
 }
 
 /// 一家店。字段与 `supabase/migrations/0001_init.sql` 中的 `restaurants` 表对应。
@@ -87,7 +99,9 @@ class Restaurant {
   /// 人均（澳元）。
   final double pricePerPerson;
   final Cuisine cuisine;
-  final Area area;
+
+  /// 所在区域，见 [Areas]。
+  final String area;
   final LatLng location;
   final String? deal;
   final String? dealHours;
@@ -117,7 +131,7 @@ class Restaurant {
   String get searchText => [
         name,
         cuisine.label,
-        area.label,
+        area,
         deal,
         studentDeal,
         address,
@@ -132,7 +146,7 @@ class Restaurant {
       name: (json['name'] as String).trim(),
       pricePerPerson: _toDouble(json['price_per_person']),
       cuisine: Cuisine.fromCode(json['cuisine']),
-      area: Area.fromCode(json['area']),
+      area: _text(json['area']) ?? Areas.cbd,
       location: LatLng(_toDouble(json['lat']), _toDouble(json['lng'])),
       deal: _text(json['deal']),
       dealHours: _text(json['deal_hours']),
