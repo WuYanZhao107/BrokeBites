@@ -1,0 +1,20 @@
+# 在 flutter_lints 推荐规则基础上，加几条团队常用的风格约束。
+# 运行：flutter analyze
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - supabase/**
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_print
+    - prefer_final_locals
+    - prefer_final_in_for_each
+    - prefer_single_quotes
+    - unawaited_futures

@@ -1,0 +1,401 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/restaurant.dart';
+import '../state/app_scope.dart';
+import '../state/app_state.dart';
+import '../theme/tokens.dart';
+import 'adaptive_panel.dart';
+import 'pressable.dart';
+
+/// 胶囊形筛选按钮。选中态切换背景色，hover / 按下有缩放反馈。
+class FilterPill extends StatelessWidget {
+  const FilterPill({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+    this.icon,
+    this.trailingIcon,
+    this.elevated = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+  final IconData? icon;
+  final IconData? trailingIcon;
+
+  /// 浮在地图上时加阴影，和底图区分开。
+  final bool elevated;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final foreground = selected ? scheme.onPrimaryContainer : scheme.onSurface;
+
+    return Pressable(
+      onTap: onTap,
+      borderRadius: Radii.pill,
+      hoverScale: 1.03,
+      pressScale: 0.95,
+      selected: selected,
+      semanticLabel: label,
+      child: AnimatedContainer(
+        duration: Motion.fast,
+        curve: Motion.curve,
+        height: 36,
+        padding: EdgeInsets.only(
+          left: icon == null ? Space.md + 2 : Space.md,
+          right: trailingIcon == null ? Space.md + 2 : Space.sm,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? scheme.primaryContainer : scheme.surface,
+          borderRadius: BorderRadius.circular(Radii.pill),
+          border: Border.all(
+            color: selected
+                ? scheme.primary.withValues(alpha: 0.45)
+                : scheme.outlineVariant,
+          ),
+          boxShadow: elevated ? Shadows.subtle(theme.brightness) : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 16, color: foreground),
+              const SizedBox(width: Space.xs + 2),
+            ],
+            Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(color: foreground),
+            ),
+            if (trailingIcon != null) ...[
+              const SizedBox(width: Space.xxs),
+              Icon(trailingIcon, size: 18, color: foreground),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 筛选栏：人均、菜系、区域、折扣、学生价、营业中、收藏。
+///
+/// 手机上横向滑动；平板/桌面侧栏里用 [wrap] 自动换行，全部选项一眼可见，
+/// 不需要用鼠标横向拖动。
+class FilterBar extends StatelessWidget {
+  const FilterBar({
+    super.key,
+    this.padding = EdgeInsets.zero,
+    this.elevated = false,
+    this.wrap = false,
+  });
+
+  final EdgeInsets padding;
+  final bool elevated;
+  final bool wrap;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+
+    final pills = <Widget>[
+      _MenuPill<PriceFilter>(
+        label: state.price == PriceFilter.any ? '人均' : state.price.label,
+        icon: Icons.payments_outlined,
+        selected: state.price != PriceFilter.any,
+        elevated: elevated,
+        options: PriceFilter.values,
+        optionLabel: (p) => p.label,
+        current: state.price,
+        onSelected: state.setPrice,
+      ),
+      FilterPill(
+        label: switch (state.cuisines.length) {
+          0 => '菜系',
+          1 => state.cuisines.first.label,
+          final n => '菜系 · $n',
+        },
+        icon: Icons.restaurant_menu,
+        trailingIcon: Icons.arrow_drop_down,
+        selected: state.cuisines.isNotEmpty,
+        elevated: elevated,
+        onTap: () => showAdaptivePanel<void>(
+          context,
+          builder: (_) => const CuisinePicker(),
+        ),
+      ),
+      _MenuPill<Area?>(
+        label: state.area?.label ?? '区域',
+        icon: Icons.map_outlined,
+        selected: state.area != null,
+        elevated: elevated,
+        options: const [null, Area.cbd, Area.carlton],
+        optionLabel: (a) => a?.label ?? '全部区域',
+        current: state.area,
+        onSelected: state.setArea,
+      ),
+      FilterPill(
+        label: '有折扣',
+        icon: Icons.local_offer_outlined,
+        selected: state.dealsOnly,
+        elevated: elevated,
+        onTap: state.toggleDealsOnly,
+      ),
+      FilterPill(
+        label: '学生价',
+        icon: Icons.school_outlined,
+        selected: state.studentOnly,
+        elevated: elevated,
+        onTap: state.toggleStudentOnly,
+      ),
+      FilterPill(
+        label: '营业中',
+        icon: Icons.schedule,
+        selected: state.openNow,
+        elevated: elevated,
+        onTap: state.toggleOpenNow,
+      ),
+      FilterPill(
+        label: '收藏',
+        icon: state.favoritesOnly ? Icons.favorite : Icons.favorite_border,
+        selected: state.favoritesOnly,
+        elevated: elevated,
+        onTap: state.toggleFavoritesOnly,
+      ),
+      if (state.activeFilterCount > 0)
+        FilterPill(
+          label: '清除 ${state.activeFilterCount}',
+          icon: Icons.filter_alt_off_outlined,
+          elevated: elevated,
+          onTap: state.clearFilters,
+        ),
+    ];
+
+    if (wrap) {
+      return Padding(
+        padding: padding,
+        child: Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.sm,
+          children: pills,
+        ),
+      );
+    }
+
+    return SizedBox(
+      // 留出阴影和缩放动画的空间
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: padding.copyWith(top: 4, bottom: 4),
+        clipBehavior: Clip.none,
+        itemCount: pills.length,
+        separatorBuilder: (_, _) => const SizedBox(width: Space.sm),
+        itemBuilder: (_, index) => pills[index],
+      ),
+    );
+  }
+}
+
+/// 点击弹出单选菜单的筛选按钮。
+class _MenuPill<T> extends StatelessWidget {
+  const _MenuPill({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.elevated,
+    required this.options,
+    required this.optionLabel,
+    required this.current,
+    required this.onSelected,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final bool elevated;
+  final List<T> options;
+  final String Function(T option) optionLabel;
+  final T current;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return MenuAnchor(
+      menuChildren: [
+        for (final option in options)
+          MenuItemButton(
+            onPressed: () => onSelected(option),
+            leadingIcon: SizedBox(
+              width: 20,
+              child: option == current
+                  ? Icon(Icons.check, size: 18, color: scheme.primary)
+                  : null,
+            ),
+            child: Text(optionLabel(option)),
+          ),
+      ],
+      builder: (context, controller, _) => FilterPill(
+        label: label,
+        icon: icon,
+        trailingIcon: Icons.arrow_drop_down,
+        selected: selected,
+        elevated: elevated,
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+      ),
+    );
+  }
+}
+
+/// 菜系多选面板。
+class CuisinePicker extends StatelessWidget {
+  const CuisinePicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        Space.xxl,
+        Space.sm,
+        Space.xxl,
+        Space.xxl,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('想吃什么', style: textTheme.titleLarge),
+          const SizedBox(height: Space.xs),
+          Text('可以多选，不选就是全部', style: textTheme.bodySmall),
+          const SizedBox(height: Space.lg),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              for (final cuisine in Cuisine.values)
+                FilterPill(
+                  label: cuisine.label,
+                  icon: cuisine.icon,
+                  selected: state.cuisines.contains(cuisine),
+                  onTap: () => state.toggleCuisine(cuisine),
+                ),
+            ],
+          ),
+          const SizedBox(height: Space.xxl),
+          Row(
+            children: [
+              TextButton(
+                onPressed: state.cuisines.isEmpty ? null : state.clearCuisines,
+                child: const Text('全部清除'),
+              ),
+              const Spacer(),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(
+                  state.cuisines.isEmpty
+                      ? '看全部'
+                      : '看 ${state.filtered.length} 家店',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 排序切换：胶囊形双选项，选中项浮起（只动画颜色和阴影，文字永不换行）。
+class SortToggle extends StatelessWidget {
+  const SortToggle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final scheme = Theme.of(context).colorScheme;
+
+    return Semantics(
+      label: '排序方式',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(Radii.pill),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final mode in SortMode.values)
+                _SortOption(
+                  mode: mode,
+                  selected: state.sort == mode,
+                  onTap: () => state.setSort(mode),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SortOption extends StatelessWidget {
+  const _SortOption({
+    required this.mode,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SortMode mode;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
+
+    return Pressable(
+      onTap: onTap,
+      borderRadius: Radii.pill,
+      hoverScale: 1,
+      pressScale: 0.96,
+      selected: selected,
+      semanticLabel: mode.label,
+      showHoverOverlay: !selected,
+      child: AnimatedContainer(
+        duration: Motion.fast,
+        curve: Motion.curve,
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: Space.md),
+        decoration: BoxDecoration(
+          color: selected ? scheme.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(Radii.pill),
+          boxShadow: selected ? Shadows.subtle(theme.brightness) : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(mode.icon, size: 15, color: color),
+            const SizedBox(width: Space.xs),
+            Text(
+              mode.label,
+              maxLines: 1,
+              softWrap: false,
+              style: theme.textTheme.labelMedium?.copyWith(color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

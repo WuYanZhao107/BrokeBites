@@ -1,0 +1,36 @@
+name: brokebites
+description: "BrokeBites：墨尔本 CBD + Carlton 便宜吃饭地图"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_icons: ^1.0.8
+  # 地图（OSM / CARTO 底图）
+  flutter_map: ^8.3.2
+  latlong2: ">=0.9.1 <0.11.0"
+  # 定位
+  geolocator: ^14.0.0
+  # 调用 Supabase REST 接口
+  http: ^1.2.0
+  # 收藏、主题偏好存在浏览器本地
+  shared_preferences: ^2.5.0
+  # 打开 Google Maps 导航和评价
+  url_launcher: ^6.3.0
+  # 点评上传照片（网页端会在浏览器里压缩）
+  image_picker: ^1.2.0
+  # 网页端用浏览器 canvas 压缩照片
+  web: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,13 @@
+# Cloudflare Pages 缓存规则：入口文件每次都检查更新，发布新版本后用户刷新就能看到
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/flutter_bootstrap.js
+  Cache-Control: no-cache
+/flutter_service_worker.js
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-cache
+/manifest.json
+  Cache-Control: no-cache
