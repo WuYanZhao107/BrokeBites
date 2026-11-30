@@ -148,9 +148,9 @@ def apply_fixes(data):
     return data
 
 
-# 菜单备注里记录资料来源的内容（"Mentioned in 85 reviews"、"review states $10" 等）
+# 菜单备注里记录资料来源的内容（"Mentioned in 85 reviews"、"Google Maps 24条评价提及" 等）
 # 只留在 Excel 里给你参考，不导入 App。
-SOURCE_NOTE = re.compile(r'review|mention|highlighted|listed under|praised', re.IGNORECASE)
+SOURCE_NOTE = re.compile(r'review|mention|highlighted|listed under|praised|google|评价|评论|点评', re.IGNORECASE)
 
 
 def read_menu(src, restaurant_names):
