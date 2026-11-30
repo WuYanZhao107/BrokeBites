@@ -174,7 +174,15 @@ flutter test
 
 ## 录店表
 
-`data/restaurants.xlsx`：菜系、区域等列带下拉，人均和经纬度有范围校验。录完告诉 Claude，可以直接转成导入 SQL。
+`data/restaurants.xlsx`：菜系、区域等列带下拉，人均和经纬度有范围校验。
+
+在 Supabase 里改过数据、或者网站推荐上线了新店之后，先把数据库同步回表格，再在表格里改，避免导入时被旧数据覆盖：
+
+```powershell
+python tools/sync_from_supabase.py            # 预览会改什么
+python tools/sync_from_supabase.py --write    # 写入表格（自动备份原文件）
+python tools/convert_restaurants.py data/restaurants.xlsx supabase/seed/restaurants.sql
+```
 
 ## 目录结构
 

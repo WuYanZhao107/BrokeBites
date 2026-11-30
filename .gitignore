@@ -52,3 +52,6 @@ env.json
 
 # Supabase CLI 本地文件
 supabase/.temp/
+
+# 同步前的录店表备份
+data/restaurants.before-sync-*.xlsx

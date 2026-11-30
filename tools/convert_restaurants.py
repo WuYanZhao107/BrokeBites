@@ -34,6 +34,9 @@ def parse_days(spec):
         return set(range(1, 8))
     days = set()
     for part in spec.split('、'):
+        if part in ('周末', '工作日'):
+            days.update({6, 7} if part == '周末' else range(1, 6))
+            continue
         m = re.fullmatch(r'周([一二三四五六日])(?:至周([一二三四五六日]))?', part)
         if not m:
             raise ValueError(f'看不懂的日子：{part}')
@@ -47,9 +50,11 @@ def parse_hours(text):
     """'周一至周五 11:00–15:00、17:00–22:00，周六休息' → {mon: [[...]], ...}"""
     result = {k: [] for k in KEYS}
     seen = set()
+    # App 生成的写法："次日 02:00" 表示营业到第二天凌晨，"其余休息" 表示没写到的日子不营业
+    text = text.replace('次日', '').replace('次日 ', '')
     for clause in re.split(r'[，,；;]', text.strip()):
         clause = clause.strip()
-        if not clause:
+        if not clause or clause in ('其余休息', '其他时间休息'):
             continue
         m = re.fullmatch(r'(\S+?)\s*(休息|(?:\d{1,2}:\d{2}\s*[–\-~]\s*\d{1,2}:\d{2}[、/]?)+)', clause)
         if not m:
