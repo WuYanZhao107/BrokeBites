@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../config.dart';
 import '../models/transit.dart';
 import 'app_exception.dart';
+import '../l10n/lang.dart';
 
 /// 附近站点与实时到站。
 ///
@@ -18,7 +19,7 @@ class TransitRepository {
   final http.Client _client;
 
   Future<List<TransitStop>> nearby(LatLng at) async {
-    if (!AppConfig.hasSupabase) throw const TransitUnavailableException();
+    if (!AppConfig.hasSupabase) throw TransitUnavailableException();
 
     final uri = Uri.parse('${AppConfig.supabaseUrl}/functions/v1/ptv-departures')
         .replace(queryParameters: {
@@ -32,17 +33,17 @@ class TransitRepository {
           .get(uri, headers: {'apikey': AppConfig.supabaseKey})
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw const AppException('到站信息加载超时了');
+      throw AppException(tr('到站信息加载超时了', 'Departures timed out'));
     } on http.ClientException {
-      throw const AppException('连不上公交服务，稍后再试');
+      throw AppException(tr('连不上公交服务，稍后再试', 'Cannot reach the transit service. Please try again later'));
     }
 
     // Edge Function 在没有配置 PTV 密钥时返回 503；函数未部署时返回 404。
     if (response.statusCode == 503 || response.statusCode == 404) {
-      throw const TransitUnavailableException();
+      throw TransitUnavailableException();
     }
     if (response.statusCode != 200) {
-      throw AppException('到站信息加载失败（${response.statusCode}）');
+      throw AppException(tr('到站信息加载失败（${response.statusCode}）', 'Failed to load departures (${response.statusCode})'));
     }
 
     final body =

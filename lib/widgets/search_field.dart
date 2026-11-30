@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../state/app_scope.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
+import '../l10n/lang.dart';
 
 /// 搜索框：输入防抖 200ms，有内容时淡入清除按钮。
 class SearchField extends StatefulWidget {
@@ -61,7 +62,7 @@ class _SearchFieldState extends State<SearchField> {
       textInputAction: TextInputAction.search,
       decoration: fieldDecoration(
         context,
-        hint: '搜店名、菜系、折扣…',
+        hint: tr('搜店名、菜系、折扣…', 'Search places, cuisines, deals…'),
         dense: widget.dense,
         prefixIcon: const Icon(Icons.search),
         suffixIcon: AnimatedOpacity(
@@ -70,7 +71,7 @@ class _SearchFieldState extends State<SearchField> {
           child: IgnorePointer(
             ignoring: !hasText,
             child: IconButton(
-              tooltip: '清除',
+              tooltip: tr('清除', 'Clear'),
               icon: const Icon(Icons.close, size: 20),
               onPressed: _clear,
             ),

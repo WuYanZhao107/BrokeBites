@@ -1,3 +1,4 @@
+import 'package:brokebites/l10n/lang.dart';
 import 'package:brokebites/models/opening_hours.dart';
 import 'package:brokebites/models/place.dart';
 import 'package:brokebites/models/restaurant.dart';
@@ -7,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
 void main() {
+  setUp(() => L10n.current = AppLang.zh);
+
   group('OpeningHours', () {
     // 2026-11-30 是周一
     DateTime monday(int hour, int minute) =>
@@ -156,5 +159,26 @@ void main() {
   test('区域排序：CBD、Carlton 在前', () {
     final areas = ['Box Hill', 'Carlton', 'Abbotsford', 'CBD']..sort(Areas.compare);
     expect(areas, ['CBD', 'Carlton', 'Abbotsford', 'Box Hill']);
+  });
+
+  test('英文营业时间描述', () {
+    final hours = OpeningHours.fromJson(const {
+      'mon': [['11:00', '21:00']],
+      'tue': [['11:00', '21:00']],
+      'wed': [['11:00', '21:00']],
+      'thu': [['11:00', '21:00']],
+      'fri': [['11:00', '22:00']],
+      'sat': [['11:00', '22:00']],
+      'sun': [],
+    });
+    expect(hours.describeEn(), 'Mon–Thu 11:00–21:00 · Fri–Sat 11:00–22:00 · Sun closed');
+  });
+
+  test('tr 按当前语言取文本', () {
+    L10n.current = AppLang.en;
+    expect(tr('中文', 'English'), 'English');
+    expect(Cuisine.chinese.label, 'Chinese');
+    L10n.current = AppLang.zh;
+    expect(Cuisine.chinese.label, '中餐');
   });
 }

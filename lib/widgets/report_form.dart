@@ -7,6 +7,7 @@ import '../state/app_scope.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'filter_bar.dart';
+import '../l10n/lang.dart';
 
 /// "信息有误"反馈表单，带完整校验：类型必选、描述 5–500 字、邮箱格式（选填）。
 class ReportForm extends StatefulWidget {
@@ -37,16 +38,16 @@ class _ReportFormState extends State<ReportForm> {
 
   String? _validateMessage(String? value) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return '写一下具体情况吧';
-    if (text.length < 5) return '再多写几个字（至少 5 个字）';
-    if (text.length > 500) return '最多 500 个字';
+    if (text.isEmpty) return tr('写一下具体情况吧', 'Please describe what is wrong');
+    if (text.length < 5) return tr('再多写几个字（至少 5 个字）', 'Please write a bit more (at least 5 characters)');
+    if (text.length > 500) return tr('最多 500 个字', '500 characters max');
     return null;
   }
 
   String? _validateContact(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
-    return _emailPattern.hasMatch(text) ? null : '邮箱格式好像不对';
+    return _emailPattern.hasMatch(text) ? null : tr('邮箱格式好像不对', 'That email does not look right');
   }
 
   Future<void> _submit() async {
@@ -70,7 +71,7 @@ class _ReportFormState extends State<ReportForm> {
       );
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(content: Text('收到了，谢谢！我们会尽快核实')),
+        SnackBar(content: Text(tr('收到了，谢谢！我们会尽快核实', 'Thanks! We will check it soon'))),
       );
     } on AppException catch (e) {
       if (mounted) {
@@ -101,14 +102,14 @@ class _ReportFormState extends State<ReportForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('信息有误？', style: theme.textTheme.titleLarge),
+            Text(tr('信息有误？', 'Something wrong?'), style: theme.textTheme.titleLarge),
             const SizedBox(height: Space.xs),
             Text(widget.restaurant.name, style: theme.textTheme.bodySmall),
             const SizedBox(height: Space.xl),
-            Text('哪里不对', style: theme.textTheme.labelLarge),
+            Text(tr('哪里不对', 'What is wrong'), style: theme.textTheme.labelLarge),
             const SizedBox(height: Space.sm),
             FormField<ReportKind>(
-              validator: (value) => value == null ? '先选一个类型' : null,
+              validator: (value) => value == null ? tr('先选一个类型', 'Choose a type first') : null,
               builder: (field) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -157,8 +158,8 @@ class _ReportFormState extends State<ReportForm> {
               validator: _validateMessage,
               decoration: fieldDecoration(
                 context,
-                label: '具体情况',
-                hint: '比如：拉面涨到 \$15 了；午市套餐 11 月起取消了',
+                label: tr('具体情况', 'Details'),
+                hint: tr('比如：拉面涨到 \$15 了；午市套餐 11 月起取消了', 'e.g. Ramen is now \$15; the lunch special ended in November'),
               ),
             ),
             const SizedBox(height: Space.md),
@@ -168,8 +169,8 @@ class _ReportFormState extends State<ReportForm> {
               validator: _validateContact,
               decoration: fieldDecoration(
                 context,
-                label: '邮箱（选填）',
-                hint: '方便我们回复你',
+                label: tr('邮箱（选填）', 'Email (optional)'),
+                hint: tr('方便我们回复你', 'So we can get back to you'),
                 prefixIcon: const Icon(Icons.alternate_email),
               ),
             ),
@@ -194,7 +195,7 @@ class _ReportFormState extends State<ReportForm> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('取消'),
+                    child: Text(tr('取消', 'Cancel')),
                   ),
                 ),
                 const SizedBox(width: Space.md),
@@ -212,7 +213,7 @@ class _ReportFormState extends State<ReportForm> {
                                 color: scheme.onPrimary,
                               ),
                             )
-                          : const Text('提交', key: ValueKey('label')),
+                          : Text(tr('提交', 'Submit'), key: ValueKey('label')),
                     ),
                   ),
                 ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
+import '../l10n/lang.dart';
 
 /// 网络图片缩略图：圆角、加载中占位、加载失败显示图标，点击放大。
 class PhotoThumb extends StatelessWidget {
@@ -20,7 +21,7 @@ class PhotoThumb extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
-      label: '查看大图',
+      label: tr('查看大图', 'View photo'),
       child: GestureDetector(
         onTap: onTap,
         child: MouseRegion(
@@ -106,7 +107,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
           top: MediaQuery.paddingOf(context).top + Space.md,
           right: Space.md,
           child: IconButton.filledTonal(
-            tooltip: '关闭',
+            tooltip: tr('关闭', 'Close'),
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.close),
           ),

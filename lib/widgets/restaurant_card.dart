@@ -7,6 +7,7 @@ import '../utils/format.dart';
 import 'common.dart';
 import 'pressable.dart';
 import 'star_rating.dart';
+import '../l10n/lang.dart';
 
 /// 列表里的一家店：菜系图标 · 店名 · 标签 · 人均 · 收藏。
 class RestaurantCard extends StatelessWidget {
@@ -38,7 +39,7 @@ class RestaurantCard extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       selected: selected,
-      semanticLabel: '${r.name}，人均 ${formatPriceShort(r.pricePerPerson)}',
+      semanticLabel: tr('${r.name}，人均 ${formatPriceShort(r.pricePerPerson)}', '${r.name}, about ${formatPriceShort(r.pricePerPerson)} per person'),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.surface,
@@ -133,7 +134,7 @@ class RestaurantCard extends StatelessWidget {
                                       ),
                                     ),
                                     TextSpan(
-                                      text: ' /人',
+                                      text: tr(' /人', ' /person'),
                                       style: textTheme.bodySmall,
                                     ),
                                   ],

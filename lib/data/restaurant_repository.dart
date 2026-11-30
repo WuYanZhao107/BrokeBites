@@ -11,6 +11,7 @@ import '../models/restaurant.dart';
 import '../models/submission.dart';
 import 'app_exception.dart';
 import 'demo_restaurants.dart';
+import '../l10n/lang.dart';
 
 /// 店铺数据来源。
 ///
@@ -44,13 +45,13 @@ class RestaurantRepository {
     try {
       response = await _client.get(uri, headers: _headers).timeout(_timeout);
     } on TimeoutException {
-      throw const AppException('加载超时了，检查一下网络再试');
+      throw AppException(tr('加载超时了，检查一下网络再试', 'Loading timed out. Check your connection and try again'));
     } on http.ClientException {
-      throw const AppException('连不上服务器，检查一下网络再试');
+      throw AppException(tr('连不上服务器，检查一下网络再试', 'Cannot reach the server. Check your connection and try again'));
     }
 
     if (response.statusCode != 200) {
-      throw AppException('店铺加载失败（${response.statusCode}）');
+      throw AppException(tr('店铺加载失败（${response.statusCode}）', 'Failed to load places (${response.statusCode})'));
     }
 
     final body = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
@@ -103,7 +104,7 @@ class RestaurantRepository {
     void Function(int uploaded)? onProgress,
   }) async {
     if (usesDemoData) {
-      throw const AppException('还没连接数据库，现在发不了点评（演示模式）');
+      throw AppException(tr('还没连接数据库，现在发不了点评（演示模式）', 'Reviews are unavailable in demo mode'));
     }
     // 照片同时上传，而不是一张接一张
     var uploaded = 0;
@@ -139,12 +140,12 @@ class RestaurantRepository {
           )
           .timeout(const Duration(seconds: 60));
     } on TimeoutException {
-      throw const AppException('照片上传超时了，换小一点的图片或稍后再试');
+      throw AppException(tr('照片上传超时了，换小一点的图片或稍后再试', 'Photo upload timed out. Try a smaller photo or try again later'));
     } on http.ClientException {
-      throw const AppException('照片上传失败，检查一下网络');
+      throw AppException(tr('照片上传失败，检查一下网络', 'Photo upload failed. Check your connection'));
     }
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw AppException('照片上传失败（${response.statusCode}）');
+      throw AppException(tr('照片上传失败（${response.statusCode}）', 'Photo upload failed (${response.statusCode})'));
     }
     return path;
   }
@@ -159,12 +160,12 @@ class RestaurantRepository {
     try {
       response = await _client.get(uri, headers: _headers).timeout(_timeout);
     } on TimeoutException {
-      throw const AppException('加载超时了，检查一下网络再试');
+      throw AppException(tr('加载超时了，检查一下网络再试', 'Loading timed out. Check your connection and try again'));
     } on http.ClientException {
-      throw const AppException('连不上服务器，检查一下网络再试');
+      throw AppException(tr('连不上服务器，检查一下网络再试', 'Cannot reach the server. Check your connection and try again'));
     }
     if (response.statusCode != 200) {
-      throw AppException('加载失败（${response.statusCode}）');
+      throw AppException(tr('加载失败（${response.statusCode}）', 'Failed to load (${response.statusCode})'));
     }
     return (jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>)
         .cast<Map<String, dynamic>>();
@@ -196,7 +197,7 @@ class RestaurantRepository {
   /// 写入一行数据。这几张表只开放了 insert 权限，前端读不到别人提交的内容。
   Future<void> _insert(String table, Map<String, dynamic> body) async {
     if (usesDemoData) {
-      throw const AppException('还没连接数据库，现在提交不了（演示模式）');
+      throw AppException(tr('还没连接数据库，现在提交不了（演示模式）', 'Submissions are unavailable in demo mode'));
     }
 
     final uri = Uri.parse('${AppConfig.supabaseUrl}/rest/v1/$table');
@@ -214,13 +215,13 @@ class RestaurantRepository {
           )
           .timeout(_timeout);
     } on TimeoutException {
-      throw const AppException('提交超时了，稍后再试');
+      throw AppException(tr('提交超时了，稍后再试', 'Submission timed out. Please try again later'));
     } on http.ClientException {
-      throw const AppException('连不上服务器，稍后再试');
+      throw AppException(tr('连不上服务器，稍后再试', 'Cannot reach the server. Please try again later'));
     }
 
     if (response.statusCode != 201 && response.statusCode != 204) {
-      throw AppException('提交失败（${response.statusCode}），稍后再试');
+      throw AppException(tr('提交失败（${response.statusCode}），稍后再试', 'Submission failed (${response.statusCode}). Please try again later'));
     }
   }
 }

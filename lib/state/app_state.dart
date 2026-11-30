@@ -12,19 +12,23 @@ import '../data/transit_repository.dart';
 import '../models/restaurant.dart';
 import '../models/review.dart';
 import '../utils/geo.dart';
+import '../l10n/lang.dart';
 
 enum LoadStatus { loading, ready, error }
 
 enum LocationStatus { idle, locating, granted, failed }
 
 enum SortMode {
-  distance('最近', Icons.near_me_outlined),
-  price('最便宜', Icons.savings_outlined),
-  rating('好评', Icons.star_outline);
+  distance('最近', 'Nearest', Icons.near_me_outlined),
+  price('最便宜', 'Cheapest', Icons.savings_outlined),
+  rating('好评', 'Top rated', Icons.star_outline);
 
-  const SortMode(this.label, this.icon);
+  const SortMode(this._zh, this._en, this.icon);
 
-  final String label;
+  final String _zh;
+  final String _en;
+
+  String get label => tr(_zh, _en);
   final IconData icon;
 }
 
@@ -55,6 +59,9 @@ class AppState extends ChangeNotifier {
 
   /// 主题模式单独用 ValueNotifier，切换时只重建 MaterialApp，不影响其他状态。
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.system);
+
+  /// 界面语言。切换时整个界面重建（见 app.dart）。
+  final ValueNotifier<AppLang> lang = ValueNotifier(L10n.current);
 
   // ---- 数据 ----
   LoadStatus _status = LoadStatus.loading;
@@ -152,6 +159,9 @@ class AppState extends ChangeNotifier {
   // ---------------------------------------------------------------------------
 
   Future<void> init() async {
+    // 先按系统语言显示，读到保存的选择后再改
+    _applyLang(AppLang.system);
+    _applyLang(await _orDefault(_preferences.loadLang, null) ?? AppLang.system);
     themeMode.value =
         await _orDefault(_preferences.loadThemeMode, ThemeMode.system);
     _favorites.addAll(await _orDefault(_preferences.loadFavorites, <String>{}));
@@ -182,7 +192,7 @@ class AppState extends ChangeNotifier {
       _errorMessage = e.message;
     } catch (_) {
       _status = LoadStatus.error;
-      _errorMessage = '数据好像出了点问题，稍后再试';
+      _errorMessage = tr('数据好像出了点问题，稍后再试', 'Something went wrong with the data. Please try again later');
     }
     _recompute(resetPage: true);
   }
@@ -191,6 +201,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _clock?.cancel();
     themeMode.dispose();
+    lang.dispose();
     super.dispose();
   }
 
@@ -320,6 +331,18 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return e.message;
     }
+  }
+
+  /// 中文 ⇄ English。
+  void toggleLang() {
+    final next = L10n.isEn ? AppLang.zh : AppLang.en;
+    _applyLang(next);
+    unawaited(_orDefault<void>(() => _preferences.saveLang(next), null));
+  }
+
+  void _applyLang(AppLang value) {
+    L10n.current = value;
+    lang.value = value;
   }
 
   /// 主题按 跟随系统 → 亮色 → 暗色 循环切换。

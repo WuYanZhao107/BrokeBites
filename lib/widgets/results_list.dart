@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/restaurant.dart';
@@ -8,6 +10,7 @@ import 'app_menu.dart';
 import 'common.dart';
 import 'filter_bar.dart';
 import 'restaurant_card.dart';
+import '../l10n/lang.dart';
 
 /// 店铺列表：加载 / 出错 / 无结果 / 分页列表四种状态。
 ///
@@ -70,9 +73,9 @@ class ResultsList extends StatelessWidget {
             hasScrollBody: false,
             child: EmptyState(
               icon: Icons.cloud_off_outlined,
-              title: '加载失败',
+              title: tr('加载失败', 'Failed to load'),
               message: state.errorMessage,
-              actionLabel: '重试',
+              actionLabel: tr('重试', 'Retry'),
               onAction: state.load,
             ),
           ),
@@ -88,11 +91,11 @@ class ResultsList extends StatelessWidget {
           hasScrollBody: false,
           child: EmptyState(
             icon: Icons.search_off,
-            title: '没有符合条件的店',
+            title: tr('没有符合条件的店', 'No places match'),
             message: state.activeFilterCount > 0
-                ? '换个关键词，或者放宽筛选条件试试'
-                : '知道一家便宜好吃的？推荐给大家',
-            actionLabel: state.activeFilterCount > 0 ? '清除筛选' : '推荐一家店',
+                ? tr('换个关键词，或者放宽筛选条件试试', 'Try another keyword or loosen the filters')
+                : tr('知道一家便宜好吃的？推荐给大家', 'Know a cheap, tasty spot? Share it'),
+            actionLabel: state.activeFilterCount > 0 ? tr('清除筛选', 'Clear filters') : tr('推荐一家店', 'Suggest a place'),
             onAction: state.activeFilterCount > 0
                 ? state.clearFilters
                 : () => openSubmitRestaurant(context),
@@ -128,19 +131,25 @@ class ResultsList extends StatelessWidget {
                 ? TextButton.icon(
                     onPressed: state.loadMore,
                     icon: const Icon(Icons.expand_more),
-                    label: const Text('加载更多'),
+                    label: Text(tr('加载更多', 'Load more')),
                   )
                 : Column(
                     children: [
                       Text(
-                        '到底啦 · 共 ${state.filtered.length} 家',
+                        tr('到底啦 · 共 ${state.filtered.length} 家', "That's all · ${state.filtered.length} places"),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       const SizedBox(height: Space.md),
                       OutlinedButton.icon(
                         onPressed: () => openSubmitRestaurant(context),
                         icon: const Icon(Icons.add_location_alt_outlined, size: 18),
-                        label: const Text('没找到想吃的？推荐一家店'),
+                        label: Text(tr('没找到想吃的？推荐一家店', "Can't find it? Suggest a place")),
+                      ),
+                      const SizedBox(height: Space.xs),
+                      TextButton.icon(
+                        onPressed: () => unawaited(openGithub()),
+                        icon: const Icon(Icons.star_border, size: 18),
+                        label: Text(tr('觉得好用？去 GitHub 点个 Star', 'Like it? Star us on GitHub')),
                       ),
                     ],
                   ),
@@ -176,12 +185,12 @@ class ResultsHeader extends StatelessWidget {
                   children: [
                     Text(
                       state.status == LoadStatus.ready
-                          ? '${state.filtered.length} 家店'
-                          : '附近的店',
+                          ? tr('${state.filtered.length} 家店', '${state.filtered.length} places')
+                          : tr('附近的店', 'Places nearby'),
                       style: theme.textTheme.titleMedium,
                     ),
                     Text(
-                      state.userLocation == null ? '距离按市中心计算' : '距离按你的位置计算',
+                      state.userLocation == null ? tr('距离按市中心计算', 'Distances from the city centre') : tr('距离按你的位置计算', 'Distances from your location'),
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -212,7 +221,7 @@ class ResultsHeader extends StatelessWidget {
                     const SizedBox(width: Space.sm),
                     Expanded(
                       child: Text(
-                        '现在显示的是示例数据，连接 Supabase 后换成真实店铺',
+                        tr('现在显示的是示例数据，连接 Supabase 后换成真实店铺', 'Showing sample data. Connect Supabase to show real places'),
                         style: theme.textTheme.bodySmall,
                       ),
                     ),

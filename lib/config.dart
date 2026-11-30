@@ -43,6 +43,9 @@ abstract final class AppConfig {
     defaultValue: 'https://photon.komoot.io/api/',
   );
 
+  /// 项目开源地址，菜单里的"去 GitHub 点个 Star"。
+  static const String githubUrl = 'https://github.com/WuYanZhao107/BrokeBites';
+
   /// 拿不到定位时的参考点：Melbourne Central 附近。
   static const double fallbackLat = -37.8102;
   static const double fallbackLng = 144.9628;

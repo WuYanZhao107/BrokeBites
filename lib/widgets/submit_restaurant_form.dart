@@ -16,6 +16,7 @@ import '../theme/brand_colors.dart';
 import '../theme/tokens.dart';
 import 'form_kit.dart';
 import 'opening_hours_field.dart';
+import '../l10n/lang.dart';
 
 /// 推荐一家新店。
 ///
@@ -85,28 +86,28 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
 
   String? _validateName(String? value) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return '店名必填';
-    if (text.length > 80) return '店名太长了';
+    if (text.isEmpty) return tr('店名必填', 'Name is required');
+    if (text.length > 80) return tr('店名太长了', 'Name is too long');
     return null;
   }
 
   String? _validatePrice(String? value) {
     final price = double.tryParse(value?.trim() ?? '');
-    if (price == null) return '填一个数字，比如 12.5';
-    if (price < 1 || price > 199) return '人均应在 \$1–\$199 之间';
+    if (price == null) return tr('填一个数字，比如 12.5', 'Enter a number, e.g. 12.5');
+    if (price < 1 || price > 199) return tr('人均应在 \$1–\$199 之间', 'Price per person should be between \$1 and \$199');
     return null;
   }
 
   String? _validateAddress(String? value) {
     final text = value?.trim() ?? '';
-    if (text.length < 3) return '写一下街道地址，方便我们核实';
+    if (text.length < 3) return tr('写一下街道地址，方便我们核实', 'Please enter a street address so we can check it');
     return null;
   }
 
   String? _validateArea(String? value) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return '写一下在哪个区，比如 Carlton';
-    if (text.length > 40) return '区域名太长了';
+    if (text.isEmpty) return tr('写一下在哪个区，比如 Carlton', 'Enter the suburb, e.g. Carlton');
+    if (text.length > 40) return tr('区域名太长了', 'Suburb name is too long');
     return null;
   }
 
@@ -143,7 +144,7 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
     } on AppException catch (e) {
       error = e.message;
     } catch (_) {
-      error = '搜索出了点问题，可以手动填写地址';
+      error = tr('搜索出了点问题，可以手动填写地址', 'Search ran into a problem. You can enter the address manually');
     }
     // 只采用最后一次搜索的结果
     if (!mounted || seq != _searchSeq) return;
@@ -210,7 +211,7 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
       if (error != null) {
         _locationMessage = error;
       } else if (!inMelbourne) {
-        _locationMessage = '你现在好像不在墨尔本，位置先不带上';
+        _locationMessage = tr('你现在好像不在墨尔本，位置先不带上', 'You do not seem to be in Melbourne, so your location was not added');
       } else {
         _location = location;
       }
@@ -223,7 +224,7 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
     setState(() {
       _submitError = null;
       _placeError = !_manual && _place == null
-          ? '从搜索结果里选一家；搜不到的话点"手动填写地址"'
+          ? tr('从搜索结果里选一家；搜不到的话点"手动填写地址"', 'Pick a result from the search, or tap "Enter address manually"')
           : null;
     });
     final valid = _formKey.currentState?.validate() ?? false;
@@ -255,7 +256,7 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
       );
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(content: Text('谢谢推荐！审核通过后就会出现在地图上')),
+        SnackBar(content: Text(tr('谢谢推荐！审核通过后就会出现在地图上', 'Thanks! It will appear on the map once approved'))),
       );
     } on AppException catch (e) {
       if (mounted) {
@@ -270,26 +271,26 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
   /// 手动填写：区域、地址、可选的当前位置。
   List<Widget> _manualFields(BuildContext context, bool locating) => [
         const SizedBox(height: Space.sm),
-        const FieldLabel('区域', required: true, hint: '店所在的 suburb'),
+        FieldLabel(tr('区域', 'Area'), required: true, hint: tr('店所在的 suburb', 'The suburb it is in')),
         TextFormField(
           controller: _areaText,
           textInputAction: TextInputAction.next,
           validator: _validateArea,
           decoration: fieldDecoration(
             context,
-            hint: '比如 CBD、Carlton、Box Hill',
+            hint: tr('比如 CBD、Carlton、Box Hill', 'e.g. CBD, Carlton, Box Hill'),
             prefixIcon: const Icon(Icons.map_outlined),
           ),
         ),
         const SizedBox(height: Space.lg),
-        const FieldLabel('地址', required: true),
+        FieldLabel(tr('地址', 'Address'), required: true),
         TextFormField(
           controller: _address,
           textInputAction: TextInputAction.next,
           validator: _validateAddress,
           decoration: fieldDecoration(
             context,
-            hint: '比如 123 Swanston St',
+            hint: tr('比如 123 Swanston St', 'e.g. 123 Swanston St'),
             prefixIcon: const Icon(Icons.place_outlined),
           ),
         ),
@@ -306,7 +307,7 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
           child: TextButton.icon(
             onPressed: () => _setManual(false),
             icon: const Icon(Icons.search, size: 18),
-            label: const Text('改用搜索'),
+            label: Text(tr('改用搜索', 'Search instead')),
           ),
         ),
       ];
@@ -320,17 +321,17 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
 
     return FormPanel(
       formKey: _formKey,
-      title: '推荐一家便宜好吃的店',
-      subtitle: '审核通过后会出现在地图上。带 * 的必填，其余知道就填。',
-      submitLabel: '提交推荐',
+      title: tr('推荐一家便宜好吃的店', 'Suggest a cheap, tasty place'),
+      subtitle: tr('审核通过后会出现在地图上。带 * 的必填，其余知道就填。', 'It will appear on the map once approved. Fields marked * are required; fill in the rest if you know.'),
+      submitLabel: tr('提交推荐', 'Submit'),
       submitting: _submitting,
       submitError: _submitError,
       onSubmit: _submit,
       children: [
         FieldLabel(
-          '店名',
+          tr('店名', 'Name'),
           required: true,
-          hint: _manual ? null : '输入店名搜索，选中后自动填地址',
+          hint: _manual ? null : tr('输入店名搜索，选中后自动填地址', 'Type to search, then pick a result to fill in the address'),
         ),
         TextFormField(
           controller: _name,
@@ -339,7 +340,7 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
           onChanged: _onNameChanged,
           decoration: fieldDecoration(
             context,
-            hint: _manual ? '店名' : '比如 Saizeriya',
+            hint: _manual ? tr('店名', 'Name') : tr('比如 Saizeriya', 'e.g. Saizeriya'),
             prefixIcon: Icon(_manual ? Icons.storefront_outlined : Icons.search),
           ),
         ),
@@ -358,7 +359,7 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
             onManual: () => _setManual(true),
           ),
         gap,
-        const FieldLabel('人均（澳元）', required: true, hint: '一个人吃饱大概多少钱'),
+        FieldLabel(tr('人均（澳元）', 'Price per person (AUD)'), required: true, hint: tr('一个人吃饱大概多少钱', 'Roughly what one person spends for a full meal')),
         TextFormField(
           controller: _price,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -369,20 +370,20 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
           validator: _validatePrice,
           decoration: fieldDecoration(
             context,
-            hint: '比如 12.5',
+            hint: tr('比如 12.5', 'e.g. 12.5'),
             prefixIcon: const Icon(Icons.attach_money),
           ),
         ),
         gap,
-        const FieldLabel('菜系', required: true),
+        FieldLabel(tr('菜系', 'Cuisine'), required: true),
         DropdownButtonFormField<Cuisine>(
           initialValue: _cuisine,
           isExpanded: true,
           menuMaxHeight: 360,
           borderRadius: BorderRadius.circular(Radii.md),
-          hint: const Text('选择菜系'),
+          hint: Text(tr('选择菜系', 'Choose a cuisine')),
           decoration: fieldDecoration(context),
-          validator: (value) => value == null ? '选一下菜系' : null,
+          validator: (value) => value == null ? tr('选一下菜系', 'Please choose a cuisine') : null,
           items: [
             for (final cuisine in Cuisine.values)
               DropdownMenuItem(
@@ -401,27 +402,27 @@ class _SubmitRestaurantFormState extends State<SubmitRestaurantForm> {
         gap,
         OpeningHoursField(onChanged: (value) => _hours = value),
         gap,
-        const FieldLabel('折扣 / 特价', hint: '选填'),
+        FieldLabel(tr('折扣 / 特价', 'Deals / specials'), hint: tr('选填', 'Optional')),
         TextFormField(
           controller: _deal,
           maxLength: 200,
-          decoration: fieldDecoration(context, hint: '比如：工作日午市套餐 \$12.9'),
+          decoration: fieldDecoration(context, hint: tr('比如：工作日午市套餐 \$12.9', 'e.g. Weekday lunch set \$12.90')),
         ),
-        const FieldLabel('学生优惠', hint: '选填'),
+        FieldLabel(tr('学生优惠', 'Student deal'), hint: tr('选填', 'Optional')),
         TextFormField(
           controller: _student,
           maxLength: 200,
-          decoration: fieldDecoration(context, hint: '比如：出示学生卡 9 折'),
+          decoration: fieldDecoration(context, hint: tr('比如：出示学生卡 9 折', 'e.g. 10% off with a student card')),
         ),
-        const FieldLabel('备注', hint: '选填'),
+        FieldLabel(tr('备注', 'Notes'), hint: tr('选填', 'Optional')),
         TextFormField(
           controller: _notes,
           maxLength: 500,
           minLines: 2,
           maxLines: 4,
-          decoration: fieldDecoration(context, hint: '招牌菜、排队情况、只收现金等'),
+          decoration: fieldDecoration(context, hint: tr('招牌菜、排队情况、只收现金等', 'Signature dishes, queues, cash only, etc.')),
         ),
-        const FieldLabel('你的邮箱', hint: '选填，方便我们联系你'),
+        FieldLabel(tr('你的邮箱', 'Your email'), hint: tr('选填，方便我们联系你', 'Optional, so we can contact you')),
         TextFormField(
           controller: _contact,
           keyboardType: TextInputType.emailAddress,
@@ -464,11 +465,11 @@ class _LocationButton extends StatelessWidget {
           const SizedBox(width: Space.sm),
           Expanded(
             child: Text(
-              '已带上你的当前位置',
+              tr('已带上你的当前位置', 'Your current location is attached'),
               style: theme.textTheme.bodyMedium?.copyWith(color: brand.openFg),
             ),
           ),
-          TextButton(onPressed: onClear, child: const Text('去掉')),
+          TextButton(onPressed: onClear, child: Text(tr('去掉', 'Remove'))),
         ],
       );
     }
@@ -484,7 +485,7 @@ class _LocationButton extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.my_location, size: 18),
-          label: const Text('我就在店里，带上当前位置（选填）'),
+          label: Text(tr('我就在店里，带上当前位置（选填）', 'I am at the place now, attach my location (optional)')),
         ),
         if (message != null)
           Padding(
@@ -524,7 +525,7 @@ class _PickedPlace extends StatelessWidget {
                 Text(place.address, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 2),
                 Text(
-                  '区域：${place.area} · 已带上坐标',
+                  tr('区域：${place.area} · 已带上坐标', 'Area: ${place.area} · location attached'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -532,7 +533,7 @@ class _PickedPlace extends StatelessWidget {
               ],
             ),
           ),
-          TextButton(onPressed: onClear, child: const Text('重选')),
+          TextButton(onPressed: onClear, child: Text(tr('重选', 'Change'))),
         ],
       ),
     );
@@ -620,7 +621,7 @@ class _SearchResults extends StatelessWidget {
         else if (searched && !searching && error == null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.xs),
-            child: Text('没搜到，换个写法试试，或者手动填写', style: muted),
+            child: Text(tr('没搜到，换个写法试试，或者手动填写', 'No results. Try another spelling or enter it manually'), style: muted),
           ),
         if (error != null)
           Padding(
@@ -635,7 +636,7 @@ class _SearchResults extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onManual,
             icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-            label: const Text('搜不到？手动填写地址'),
+            label: Text(tr('搜不到？手动填写地址', "Can't find it? Enter address manually")),
           ),
         ),
       ],

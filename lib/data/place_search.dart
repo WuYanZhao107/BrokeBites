@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart' show LatLng;
 import '../config.dart';
 import '../models/place.dart';
 import 'app_exception.dart';
+import '../l10n/lang.dart';
 
 /// 按店名搜索墨尔本的地点（Photon / OpenStreetMap）。
 class PlaceSearch {
@@ -43,12 +44,12 @@ class PlaceSearch {
     try {
       response = await _client.get(uri).timeout(_timeout);
     } on TimeoutException {
-      throw const AppException('搜索超时了，可以再试一次或手动填写');
+      throw AppException(tr('搜索超时了，可以再试一次或手动填写', 'Search timed out. Try again or enter the address manually'));
     } on http.ClientException {
-      throw const AppException('搜索服务连不上，可以手动填写地址');
+      throw AppException(tr('搜索服务连不上，可以手动填写地址', 'Search is unavailable. You can enter the address manually'));
     }
     if (response.statusCode != 200) {
-      throw AppException('搜索失败（${response.statusCode}），可以手动填写地址');
+      throw AppException(tr('搜索失败（${response.statusCode}），可以手动填写地址', 'Search failed (${response.statusCode}). You can enter the address manually'));
     }
 
     final body = jsonDecode(utf8.decode(response.bodyBytes));

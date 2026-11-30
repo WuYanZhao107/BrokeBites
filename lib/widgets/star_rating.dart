@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'form_kit.dart';
+import '../l10n/lang.dart';
 
 /// 星星的颜色：琥珀色，亮/暗模式下都清晰。
 Color starColor(BuildContext context) =>
@@ -20,7 +21,7 @@ class StarRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = starColor(context);
     return Semantics(
-      label: '${value.toStringAsFixed(1)} 星',
+      label: tr('${value.toStringAsFixed(1)} 星', '${value.toStringAsFixed(1)} stars'),
       child: ExcludeSemantics(
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -53,7 +54,7 @@ class StarRatingField extends StatelessWidget {
   final int? value;
   final ValueChanged<int> onChanged;
 
-  static const List<String> labels = ['踩雷', '一般', '还行', '好吃', '必吃'];
+  static List<String> get labels => [tr('踩雷', 'Avoid'), tr('一般', 'Meh'), tr('还行', 'Okay'), tr('好吃', 'Tasty'), tr('必吃', 'Must try')];
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +63,7 @@ class StarRatingField extends StatelessWidget {
 
     return FormField<int>(
       initialValue: value,
-      validator: (current) => current == null ? '点星星打个分' : null,
+      validator: (current) => current == null ? tr('点星星打个分', 'Tap the stars to rate') : null,
       builder: (field) {
         final current = field.value ?? 0;
         return Column(
@@ -72,7 +73,7 @@ class StarRatingField extends StatelessWidget {
               children: [
                 for (var i = 1; i <= 5; i++)
                   IconButton(
-                    tooltip: '$i 星 · ${labels[i - 1]}',
+                    tooltip: tr('$i 星 · ${labels[i - 1]}', '$i stars · ${labels[i - 1]}'),
                     onPressed: () {
                       field.didChange(i);
                       onChanged(i);

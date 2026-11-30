@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../theme/brand_colors.dart';
 import '../theme/tokens.dart';
 import 'pressable.dart';
+import '../l10n/lang.dart';
 
 /// 地图右侧的圆形按钮组：放大、缩小、定位、附近公交。
 class MapControls extends StatelessWidget {
@@ -30,22 +31,22 @@ class MapControls extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        RoundIconButton(icon: Icons.add, tooltip: '放大', onTap: onZoomIn),
+        RoundIconButton(icon: Icons.add, tooltip: tr('放大', 'Zoom in'), onTap: onZoomIn),
         const SizedBox(height: Space.sm),
-        RoundIconButton(icon: Icons.remove, tooltip: '缩小', onTap: onZoomOut),
+        RoundIconButton(icon: Icons.remove, tooltip: tr('缩小', 'Zoom out'), onTap: onZoomOut),
         const SizedBox(height: Space.md),
         RoundIconButton(
           icon: state.userLocation == null
               ? Icons.location_searching
               : Icons.my_location,
-          tooltip: '定位到我',
+          tooltip: tr('定位到我', 'My location'),
           onTap: locating ? null : onLocate,
           busy: locating,
         ),
         const SizedBox(height: Space.sm),
         RoundIconButton(
           icon: Icons.directions_transit,
-          tooltip: '附近公交到站',
+          tooltip: tr('附近公交到站', 'Nearby departures'),
           onTap: onTransit,
           background: brand.transit,
           foreground: brand.onTransit,
@@ -121,9 +122,9 @@ class ThemeToggleButton extends StatelessWidget {
       valueListenable: state.themeMode,
       builder: (context, mode, _) {
         final (icon, label) = switch (mode) {
-          ThemeMode.system => (Icons.brightness_auto_outlined, '主题：跟随系统'),
-          ThemeMode.light => (Icons.light_mode_outlined, '主题：亮色'),
-          ThemeMode.dark => (Icons.dark_mode_outlined, '主题：暗色'),
+          ThemeMode.system => (Icons.brightness_auto_outlined, tr('主题：跟随系统', 'Theme: system')),
+          ThemeMode.light => (Icons.light_mode_outlined, tr('主题：亮色', 'Theme: light')),
+          ThemeMode.dark => (Icons.dark_mode_outlined, tr('主题：暗色', 'Theme: dark')),
         };
         return IconButton(
           tooltip: label,

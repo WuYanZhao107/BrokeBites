@@ -18,6 +18,7 @@ import '../widgets/restaurant_map.dart';
 import '../widgets/results_list.dart';
 import '../widgets/search_field.dart';
 import '../widgets/transit_panel.dart';
+import '../l10n/lang.dart';
 
 /// 首页：地图 + 列表 + 详情，按屏幕宽度切换三种布局。
 ///
@@ -106,7 +107,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => TransitPanel(
         repository: state.transitRepository,
         at: at,
-        subtitle: usingMap ? '地图中心附近' : '你的位置附近',
+        subtitle: usingMap ? tr('地图中心附近', 'Near map centre') : tr('你的位置附近', 'Near you'),
       ),
     );
   }
@@ -335,7 +336,7 @@ class _SidePanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('BrokeBites', style: textTheme.titleLarge),
-                    Text('墨尔本 CBD · Carlton 穷鬼地图', style: textTheme.bodySmall),
+                    Text(tr('墨尔本穷鬼地图', 'Cheap eats around Melbourne'), style: textTheme.bodySmall),
                   ],
                 ),
               ),
