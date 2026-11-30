@@ -13,6 +13,7 @@ import 'report_form.dart';
 import 'restaurant_community.dart';
 import 'star_rating.dart';
 import 'transit_panel.dart';
+import '../l10n/lang.dart';
 
 /// 店铺详情。手机上放在底部面板里，平板/桌面上是地图左侧的浮动卡片。
 class RestaurantDetail extends StatelessWidget {
@@ -65,8 +66,10 @@ class RestaurantDetail extends StatelessWidget {
                   Text(r.name, style: textTheme.titleLarge),
                   const SizedBox(height: Space.xxs),
                   Text(
-                    '${r.cuisine.label} · ${r.area.label} · '
-                    '${formatDistance(distance)} · 步行 ${walkingMinutes(distance)} 分钟',
+                    '${r.cuisine.label} · ${r.area} · ${tr(
+                      '${formatDistance(distance)} · 步行 ${walkingMinutes(distance)} 分钟',
+                      '${formatDistance(distance)} · ${walkingMinutes(distance)} min walk',
+                    )}',
                     style: textTheme.bodySmall,
                   ),
                 ],
@@ -78,7 +81,7 @@ class RestaurantDetail extends StatelessWidget {
             ),
             if (onClose != null)
               IconButton(
-                tooltip: '关闭',
+                tooltip: tr('关闭', 'Close'),
                 visualDensity: VisualDensity.compact,
                 onPressed: onClose,
                 icon: const Icon(Icons.close),
@@ -97,7 +100,7 @@ class RestaurantDetail extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(left: Space.xs, bottom: Space.xs),
-              child: Text('/ 人', style: textTheme.bodyMedium),
+              child: Text(tr('/ 人', '/ person'), style: textTheme.bodyMedium),
             ),
             const Spacer(),
             OpenStatusTag(status: status),
@@ -110,15 +113,21 @@ class RestaurantDetail extends StatelessWidget {
             const SizedBox(width: Space.sm),
             Text(
               rating == null
-                  ? '还没有点评'
-                  : '${rating.average.toStringAsFixed(1)} · ${rating.count} 条点评',
+                  ? tr('还没有点评', 'No reviews yet')
+                  : tr('${rating.average.toStringAsFixed(1)} · ${rating.count} 条点评', '${rating.average.toStringAsFixed(1)} · ${rating.count} reviews'),
               style: textTheme.bodyMedium,
             ),
           ],
         ),
-        if (r.openingHoursText != null) ...[
+        if (r.openingHoursText != null || r.openingHours != null) ...[
           const SizedBox(height: Space.sm),
-          _InfoRow(icon: Icons.schedule, text: r.openingHoursText!),
+          _InfoRow(
+            icon: Icons.schedule,
+            // 数据库里的描述是中文；英文界面根据结构化营业时间生成
+            text: L10n.isEn && r.openingHours != null
+                ? r.openingHours!.describeEn()
+                : r.openingHoursText ?? r.openingHours!.describeEn(),
+          ),
         ],
         const SizedBox(height: Space.lg),
 
@@ -137,7 +146,7 @@ class RestaurantDetail extends StatelessWidget {
           _HighlightCard(
             icon: Icons.school,
             title: r.studentDeal!,
-            subtitle: '记得带学生卡',
+            subtitle: tr('记得带学生卡', 'Bring your student card'),
             background: brand.studentBg,
             foreground: brand.studentFg,
           ),
@@ -151,7 +160,7 @@ class RestaurantDetail extends StatelessWidget {
         if (r.freeTramZone)
           _InfoRow(
             icon: Icons.tram,
-            text: '在免费电车区内，坐电车过来不花钱',
+            text: tr('在免费电车区内，坐电车过来不花钱', 'Inside the Free Tram Zone, so the tram here is free'),
             color: brand.transit,
           ),
         if (r.notes != null)
@@ -159,12 +168,12 @@ class RestaurantDetail extends StatelessWidget {
         if (r.verifiedAt != null)
           _InfoRow(
             icon: Icons.verified_outlined,
-            text: '信息核实于 ${formatDate(r.verifiedAt!)}',
+            text: tr('信息核实于 ${formatDate(r.verifiedAt!)}', 'Verified on ${formatDate(r.verifiedAt!)}'),
           ),
         if (r.isDemo)
-          const _InfoRow(
+          _InfoRow(
             icon: Icons.info_outline,
-            text: '这是示例店铺，只用来演示界面',
+            text: tr('这是示例店铺，只用来演示界面', 'This is a sample place for demo purposes only'),
           ),
         const SizedBox(height: Space.xl),
 
@@ -176,12 +185,12 @@ class RestaurantDetail extends StatelessWidget {
             FilledButton.icon(
               onPressed: () => _open(context, _directionsUri(r)),
               icon: const Icon(Icons.directions_walk, size: 18),
-              label: const Text('导航过去'),
+              label: Text(tr('导航过去', 'Directions')),
             ),
             OutlinedButton.icon(
               onPressed: () => _open(context, _reviewsUri(r)),
               icon: const Icon(Icons.star_outline, size: 18),
-              label: const Text('看评价'),
+              label: Text(tr('看评价', 'Google reviews')),
             ),
             OutlinedButton.icon(
               onPressed: () => showAdaptivePanel<void>(
@@ -189,11 +198,11 @@ class RestaurantDetail extends StatelessWidget {
                 builder: (_) => TransitPanel(
                   repository: state.transitRepository,
                   at: r.location,
-                  subtitle: '${r.name} 附近',
+                  subtitle: tr('${r.name} 附近', 'Near ${r.name}'),
                 ),
               ),
               icon: const Icon(Icons.directions_transit, size: 18),
-              label: const Text('附近公交'),
+              label: Text(tr('附近公交', 'Nearby transit')),
             ),
           ],
         ),
@@ -206,7 +215,7 @@ class RestaurantDetail extends StatelessWidget {
               builder: (_) => ReportForm(restaurant: r),
             ),
             icon: const Icon(Icons.flag_outlined, size: 18),
-            label: const Text('信息有误？告诉我们'),
+            label: Text(tr('信息有误？告诉我们', 'Something wrong? Let us know')),
           ),
         ),
         RestaurantCommunity(
@@ -246,7 +255,7 @@ class RestaurantDetail extends StatelessWidget {
       webOnlyWindowName: '_blank',
     );
     if (!ok) {
-      messenger.showSnackBar(const SnackBar(content: Text('打不开这个链接')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('打不开这个链接', 'Could not open this link'))));
     }
   }
 }

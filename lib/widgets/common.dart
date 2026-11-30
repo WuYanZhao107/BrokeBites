@@ -5,6 +5,7 @@ import '../models/restaurant.dart';
 import '../state/app_state.dart';
 import '../theme/brand_colors.dart';
 import '../theme/tokens.dart';
+import '../l10n/lang.dart';
 
 /// 小标签（折扣、学生价、营业状态等）。
 class Tag extends StatelessWidget {
@@ -76,15 +77,16 @@ class OpenStatusTag extends StatelessWidget {
 
 /// 折扣标签。
 class DealTag extends StatelessWidget {
-  const DealTag({super.key, this.label = '有折扣'});
+  const DealTag({super.key, this.label});
 
-  final String label;
+  /// 不传时显示"有折扣"。
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final brand = context.brand;
     return Tag(
-      label: label,
+      label: label ?? tr('有折扣', 'Deals'),
       background: brand.dealBg,
       foreground: brand.dealFg,
       icon: Icons.local_offer,
@@ -100,7 +102,7 @@ class StudentTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final brand = context.brand;
     return Tag(
-      label: '学生价',
+      label: tr('学生价', 'Student deals'),
       background: brand.studentBg,
       foreground: brand.studentFg,
       icon: Icons.school,
@@ -159,7 +161,7 @@ class FavoriteButton extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return IconButton(
       onPressed: onPressed,
-      tooltip: isFavorite ? '取消收藏' : '收藏',
+      tooltip: isFavorite ? tr('取消收藏', 'Remove from saved') : tr('收藏', 'Saved'),
       visualDensity: VisualDensity.compact,
       style: compact
           ? IconButton.styleFrom(

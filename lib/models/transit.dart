@@ -1,17 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/lang.dart';
+
 /// PTV 的 route_type。
 enum TransitMode {
-  train(0, '火车', Icons.train),
-  tram(1, '电车', Icons.tram),
-  bus(2, '巴士', Icons.directions_bus),
-  vline(3, 'V/Line', Icons.directions_railway),
-  nightBus(4, '夜班巴士', Icons.nightlight_round);
+  train(0, '火车', 'Train', Icons.train),
+  tram(1, '电车', 'Tram', Icons.tram),
+  bus(2, '巴士', 'Bus', Icons.directions_bus),
+  vline(3, 'V/Line', 'V/Line', Icons.directions_railway),
+  nightBus(4, '夜班巴士', 'Night bus', Icons.nightlight_round);
 
-  const TransitMode(this.id, this.label, this.icon);
+  const TransitMode(this.id, this._zh, this._en, this.icon);
 
   final int id;
-  final String label;
+  final String _zh;
+  final String _en;
+
+  String get label => tr(_zh, _en);
   final IconData icon;
 
   static TransitMode fromId(Object? id) => TransitMode.values.firstWhere(

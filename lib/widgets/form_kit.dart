@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/tokens.dart';
 import 'filter_bar.dart';
+import '../l10n/lang.dart';
 
 /// 表单面板的统一外框：标题、说明、内容、底部按钮。
 class FormPanel extends StatelessWidget {
@@ -73,7 +74,7 @@ class FormPanel extends StatelessWidget {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('取消'),
+                    child: Text(tr('取消', 'Cancel')),
                   ),
                 ),
                 const SizedBox(width: Space.md),
@@ -234,7 +235,7 @@ String? validateOptionalEmail(String? value) {
   final text = value?.trim() ?? '';
   if (text.isEmpty) return null;
   final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text);
-  return ok ? null : '邮箱格式好像不对';
+  return ok ? null : tr('邮箱格式好像不对', 'That email does not look right');
 }
 
 /// 去掉首尾空格，空字符串返回 null。

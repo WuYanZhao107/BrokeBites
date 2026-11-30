@@ -1,27 +1,33 @@
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/lang.dart';
 import 'opening_hours.dart';
 
 /// 菜系。[code] 与数据库 `restaurants.cuisine` 的取值一一对应。
 enum Cuisine {
-  chinese('chinese', '中餐', Icons.rice_bowl),
-  japanese('japanese', '日料', Icons.ramen_dining),
-  korean('korean', '韩餐', Icons.soup_kitchen),
-  southeastAsian('southeast_asian', '东南亚', Icons.set_meal),
-  southAsian('south_asian', '印度/南亚', Icons.dinner_dining),
-  middleEastern('middle_eastern', '中东', Icons.kebab_dining),
-  western('western', '汉堡/西餐', Icons.lunch_dining),
-  italian('italian', '披萨/意餐', Icons.local_pizza),
-  cafe('cafe', '咖啡/早午餐', Icons.local_cafe),
-  dessert('dessert', '甜品/饮品', Icons.icecream),
-  other('other', '其他', Icons.restaurant);
+  chinese('chinese', '中餐', 'Chinese', Icons.rice_bowl),
+  japanese('japanese', '日料', 'Japanese', Icons.ramen_dining),
+  korean('korean', '韩餐', 'Korean', Icons.soup_kitchen),
+  southeastAsian('southeast_asian', '东南亚', 'SE Asian', Icons.set_meal),
+  southAsian('south_asian', '印度/南亚', 'Indian / S. Asian', Icons.dinner_dining),
+  middleEastern('middle_eastern', '中东', 'Middle Eastern', Icons.kebab_dining),
+  western('western', '汉堡/西餐', 'Burgers / Western', Icons.lunch_dining),
+  italian('italian', '披萨/意餐', 'Pizza / Italian', Icons.local_pizza),
+  cafe('cafe', '咖啡/早午餐', 'Cafe / Brunch', Icons.local_cafe),
+  dessert('dessert', '甜品/饮品', 'Desserts / Drinks', Icons.icecream),
+  other('other', '其他', 'Other', Icons.restaurant);
 
-  const Cuisine(this.code, this.label, this.icon);
+  const Cuisine(this.code, this.zh, this.en, this.icon);
 
   final String code;
-  final String label;
+
+  /// 中文名，也是录店表里的写法。
+  final String zh;
+  final String en;
   final IconData icon;
+
+  String get label => tr(zh, en);
 
   static Cuisine fromCode(Object? code) => Cuisine.values.firstWhere(
         (c) => c.code == code,
@@ -29,33 +35,51 @@ enum Cuisine {
       );
 }
 
-/// 区域。
-enum Area {
-  cbd('CBD', 'CBD'),
-  carlton('Carlton', 'Carlton');
+/// 区域就是店所在的 suburb（比如 "Carlton"、"Box Hill"），市中心统一叫 "CBD"。
+/// 数据库里存纯文本，这里只放常用名字和排序规则。
+abstract final class Areas {
+  static const String cbd = 'CBD';
+  static const String carlton = 'Carlton';
 
-  const Area(this.code, this.label);
-
-  final String code;
-  final String label;
-
-  static Area fromCode(Object? code) => Area.values.firstWhere(
-        (a) => a.code == code,
-        orElse: () => Area.cbd,
-      );
+  /// CBD、Carlton 排最前，其余按字母顺序。
+  static int compare(String a, String b) {
+    int rank(String x) => switch (x) { cbd => 0, carlton => 1, _ => 2 };
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : a.toLowerCase().compareTo(b.toLowerCase());
+  }
 }
 
 /// 人均价格筛选档位。
 enum PriceFilter {
-  any('人均不限', null),
-  upTo10('人均 ≤ \$10', 10),
-  upTo15('人均 ≤ \$15', 15),
-  upTo20('人均 ≤ \$20', 20);
+  any('人均不限', 'Any price', null),
+  upTo10('人均 ≤ \$10', 'Under \$10', 10),
+  upTo15('人均 ≤ \$15', 'Under \$15', 15),
+  upTo20('人均 ≤ \$20', 'Under \$20', 20);
 
-  const PriceFilter(this.label, this.maxPrice);
+  const PriceFilter(this._zh, this._en, this.maxPrice);
 
-  final String label;
+  final String _zh;
+  final String _en;
+
+  String get label => tr(_zh, _en);
   final double? maxPrice;
+}
+
+/// 距离筛选档位（以你的位置为准；没开定位时以市中心为准）。
+enum DistanceFilter {
+  any('距离不限', 'Any distance', null),
+  m500('500 米内', 'Within 500 m', 500),
+  km1('1 公里内', 'Within 1 km', 1000),
+  km2('2 公里内', 'Within 2 km', 2000),
+  km5('5 公里内', 'Within 5 km', 5000);
+
+  const DistanceFilter(this._zh, this._en, this.maxMeters);
+
+  final String _zh;
+  final String _en;
+
+  String get label => tr(_zh, _en);
+  final double? maxMeters;
 }
 
 /// 一家店。字段与 `supabase/migrations/0001_init.sql` 中的 `restaurants` 表对应。
@@ -87,7 +111,9 @@ class Restaurant {
   /// 人均（澳元）。
   final double pricePerPerson;
   final Cuisine cuisine;
-  final Area area;
+
+  /// 所在区域，见 [Areas]。
+  final String area;
   final LatLng location;
   final String? deal;
   final String? dealHours;
@@ -116,8 +142,9 @@ class Restaurant {
   /// 搜索用的小写拼接文本。
   String get searchText => [
         name,
-        cuisine.label,
-        area.label,
+        cuisine.zh,
+        cuisine.en,
+        area,
         deal,
         studentDeal,
         address,
@@ -132,7 +159,7 @@ class Restaurant {
       name: (json['name'] as String).trim(),
       pricePerPerson: _toDouble(json['price_per_person']),
       cuisine: Cuisine.fromCode(json['cuisine']),
-      area: Area.fromCode(json['area']),
+      area: _text(json['area']) ?? Areas.cbd,
       location: LatLng(_toDouble(json['lat']), _toDouble(json['lng'])),
       deal: _text(json['deal']),
       dealHours: _text(json['deal_hours']),

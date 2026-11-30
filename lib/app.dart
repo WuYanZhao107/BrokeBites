@@ -8,6 +8,7 @@ import 'state/app_scope.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 import 'theme/tokens.dart';
+import 'l10n/lang.dart';
 
 class BrokeBitesApp extends StatefulWidget {
   const BrokeBitesApp({super.key});
@@ -33,10 +34,14 @@ class _BrokeBitesAppState extends State<BrokeBitesApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
+    return ValueListenableBuilder<AppLang>(
+      valueListenable: _state.lang,
+      builder: (context, lang, _) => ValueListenableBuilder<ThemeMode>(
       valueListenable: _state.themeMode,
       builder: (context, mode, _) => MaterialApp(
-        title: 'BrokeBites · 墨尔本穷鬼地图',
+        // 文案在构建时按 L10n.current 取值，换语言时用新 key 重建整个界面
+        key: ValueKey(lang),
+        title: tr('BrokeBites · 墨尔本穷鬼地图', 'BrokeBites · Melbourne Cheap Eats'),
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
@@ -49,6 +54,7 @@ class _BrokeBitesAppState extends State<BrokeBitesApp> {
           child: child ?? const SizedBox.shrink(),
         ),
         home: const HomeScreen(),
+      ),
       ),
     );
   }

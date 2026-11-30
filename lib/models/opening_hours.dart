@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../l10n/lang.dart';
 
 /// 营业状态。
 enum OpenState { open, closingSoon, closed, unknown }
@@ -22,11 +23,11 @@ class OpenStatus {
       state == OpenState.open || state == OpenState.closingSoon;
 
   String get label => switch (state) {
-        OpenState.open => '营业中',
-        OpenState.closingSoon => '${minutesLeft ?? 0} 分钟后打烊',
+        OpenState.open => tr('营业中', 'Open now'),
+        OpenState.closingSoon => tr('${minutesLeft ?? 0} 分钟后打烊', 'Closes in ${minutesLeft ?? 0} min'),
         OpenState.closed =>
-          opensAt == null ? '今日已打烊' : '${formatClock(opensAt!)} 开门',
-        OpenState.unknown => '时间待补充',
+          opensAt == null ? tr('今日已打烊', 'Closed today') : tr('${formatClock(opensAt!)} 开门', 'Opens at ${formatClock(opensAt!)}'),
+        OpenState.unknown => tr('时间待补充', 'Hours unknown'),
       };
 }
 
@@ -63,6 +64,38 @@ class OpeningHours {
     'sat',
     'sun',
   ];
+
+  /// 英文的营业时间描述，比如 "Mon–Fri 11:00–21:00 · Sat–Sun closed"。
+  /// 数据库里的 `opening_hours_text` 是中文，英文界面用这个代替。
+  String describeEn() {
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    String rangesOf(int day) {
+      final ranges = days[day] ?? const <TimeRange>[];
+      if (ranges.isEmpty) return 'closed';
+      return ranges
+          .map((r) => '${formatClock(r.start)}–${formatClock(r.end)}')
+          .join(', ');
+    }
+
+    // 相邻且时间相同的日子合并成一组
+    final groups = <(int, int, String)>[];
+    for (var day = 1; day <= 7; day++) {
+      final text = rangesOf(day);
+      if (groups.isNotEmpty && groups.last.$3 == text) {
+        groups.last = (groups.last.$1, day, text);
+      } else {
+        groups.add((day, day, text));
+      }
+    }
+    if (groups.length == 1) return 'Daily ${groups.single.$3}';
+    return groups.map((g) {
+      final (from, to, text) = g;
+      final label = from == to
+          ? names[from - 1]
+          : '${names[from - 1]}–${names[to - 1]}';
+      return '$label $text';
+    }).join(' · ');
+  }
 
   /// 距打烊少于这个分钟数时显示"即将打烊"。
   static const int closingSoonThreshold = 45;

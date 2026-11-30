@@ -1,4 +1,6 @@
+import 'package:brokebites/l10n/lang.dart';
 import 'package:brokebites/models/opening_hours.dart';
+import 'package:brokebites/models/place.dart';
 import 'package:brokebites/models/restaurant.dart';
 import 'package:brokebites/utils/format.dart';
 import 'package:brokebites/utils/geo.dart';
@@ -6,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 
 void main() {
+  setUp(() => L10n.current = AppLang.zh);
+
   group('OpeningHours', () {
     // 2026-11-30 是周一
     DateTime monday(int hour, int minute) =>
@@ -76,7 +80,7 @@ void main() {
       expect(r.name, '测试店');
       expect(r.pricePerPerson, 12.5);
       expect(r.cuisine, Cuisine.japanese);
-      expect(r.area, Area.carlton);
+      expect(r.area, Areas.carlton);
       expect(r.hasDeal, isFalse);
       expect(r.hasStudentDeal, isTrue);
       expect(r.freeTramZone, isTrue);
@@ -108,5 +112,73 @@ void main() {
       expect(meters, inInclusiveRange(1200, 1450));
       expect(walkingMinutes(meters), inInclusiveRange(15, 19));
     });
+  });
+
+  group('地点搜索结果', () {
+    Map<String, dynamic> feature(Map<String, dynamic> props, double lng, double lat) => {
+          'type': 'Feature',
+          'properties': props,
+          'geometry': {
+            'type': 'Point',
+            'coordinates': [lng, lat],
+          },
+        };
+
+    test('解析店铺：地址、坐标、区域', () {
+      final place = PlaceResult.fromPhoton(feature({
+        'name': 'Saizeriya',
+        'osm_key': 'amenity',
+        'housenumber': '200',
+        'street': 'Rosamond Road',
+        'district': 'Maribyrnong',
+        'city': 'City of Maribyrnong',
+        'postcode': '3032',
+      }, 144.8875, -37.7735))!;
+      expect(place.name, 'Saizeriya');
+      expect(place.address, '200 Rosamond Road, Maribyrnong VIC 3032');
+      expect(place.area, 'Maribyrnong');
+      expect(place.location.latitude, closeTo(-37.7735, 1e-6));
+    });
+
+    test('邮编 3000 归为 CBD，3053 归为 Carlton', () {
+      expect(PlaceResult.areaFor(postcode: '3000', suburbs: ['Melbourne']), Areas.cbd);
+      expect(PlaceResult.areaFor(postcode: '3053', suburbs: [null]), Areas.carlton);
+      expect(
+        PlaceResult.areaFor(postcode: '3128', suburbs: [null, 'Box Hill', 'City of Whitehorse']),
+        'Box Hill',
+      );
+    });
+
+    test('街道、行政区、墨尔本以外的结果不要', () {
+      expect(PlaceResult.fromPhoton(feature({'name': 'Swanston Street', 'osm_key': 'highway'}, 144.96, -37.81)), isNull);
+      expect(PlaceResult.fromPhoton(feature({'name': 'Saizeriya', 'osm_key': 'amenity'}, 151.2, -33.87)), isNull);
+      expect(PlaceResult.fromPhoton(feature({'osm_key': 'amenity'}, 144.96, -37.81)), isNull);
+    });
+  });
+
+  test('区域排序：CBD、Carlton 在前', () {
+    final areas = ['Box Hill', 'Carlton', 'Abbotsford', 'CBD']..sort(Areas.compare);
+    expect(areas, ['CBD', 'Carlton', 'Abbotsford', 'Box Hill']);
+  });
+
+  test('英文营业时间描述', () {
+    final hours = OpeningHours.fromJson(const {
+      'mon': [['11:00', '21:00']],
+      'tue': [['11:00', '21:00']],
+      'wed': [['11:00', '21:00']],
+      'thu': [['11:00', '21:00']],
+      'fri': [['11:00', '22:00']],
+      'sat': [['11:00', '22:00']],
+      'sun': [],
+    });
+    expect(hours.describeEn(), 'Mon–Thu 11:00–21:00 · Fri–Sat 11:00–22:00 · Sun closed');
+  });
+
+  test('tr 按当前语言取文本', () {
+    L10n.current = AppLang.en;
+    expect(tr('中文', 'English'), 'English');
+    expect(Cuisine.chinese.label, 'Chinese');
+    L10n.current = AppLang.zh;
+    expect(Cuisine.chinese.label, '中餐');
   });
 }

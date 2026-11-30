@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'filter_bar.dart';
 import 'form_kit.dart';
+import '../l10n/lang.dart';
 
 /// 表单里选出来的营业时间：哪几天 + 一段或两段时间（中间休息时用两段）。
 @immutable
@@ -28,7 +29,9 @@ class HoursValue {
   final String open2;
   final String close2;
 
+  /// 存进数据库的营业时间描述统一用中文（[toText]），界面上按当前语言显示。
   static const List<String> dayLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  static const List<String> dayLabelsEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   HoursValue copyWith({
     Set<int>? days,
@@ -50,14 +53,14 @@ class HoursValue {
 
   /// 校验：返回给用户看的错误，没问题返回 null。
   String? validate() {
-    if (days.isEmpty) return '选一下哪几天营业';
+    if (days.isEmpty) return tr('选一下哪几天营业', 'Choose the days it opens');
     final o1 = parseClock(open)!;
     final c1 = parseClock(close)!;
-    if (o1 == c1) return '开门和打烊时间不能一样';
+    if (o1 == c1) return tr('开门和打烊时间不能一样', 'Opening and closing times cannot be the same');
     if (split) {
-      if (c1 <= o1) return '第一段的打烊时间要晚于开门时间';
-      if (parseClock(open2)! <= c1) return '第二段要在第一段结束之后开始';
-      if (parseClock(open2) == parseClock(close2)) return '第二段的开门和打烊时间不能一样';
+      if (c1 <= o1) return tr('第一段的打烊时间要晚于开门时间', 'The first closing time must be after the opening time');
+      if (parseClock(open2)! <= c1) return tr('第二段要在第一段结束之后开始', 'The second session must start after the first ends');
+      if (parseClock(open2) == parseClock(close2)) return tr('第二段的开门和打烊时间不能一样', 'The second session cannot open and close at the same time');
     }
     return null;
   }
@@ -103,6 +106,11 @@ class HoursValue {
   /// 凌晨 5 点前的打烊时间显示为"次日"。
   static String closeLabel(String clock) =>
       parseClock(clock)! < 5 * 60 ? '次日 $clock' : clock;
+
+  /// 下拉框里显示的打烊时间，跟随界面语言。
+  static String closeLabelUi(String clock) => parseClock(clock)! < 5 * 60
+      ? tr('次日 $clock', '$clock (next day)')
+      : clock;
 }
 
 /// 营业时间选择器：全部用点选和下拉，不需要手打，避免格式填错。
@@ -143,8 +151,8 @@ class _OpeningHoursFieldState extends State<OpeningHoursField> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('营业时间', style: theme.textTheme.labelLarge),
-                  Text('知道的话填一下，App 会显示"营业中"', style: theme.textTheme.bodySmall),
+                  Text(tr('营业时间', 'Opening hours'), style: theme.textTheme.labelLarge),
+                  Text(tr('知道的话填一下，App 会显示"营业中"', 'If you know them, we can show when it is open'), style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
@@ -189,9 +197,9 @@ class _OpeningHoursFieldState extends State<OpeningHoursField> {
                 runSpacing: Space.sm,
                 children: [
                   for (final (label, days) in [
-                    ('每天', {1, 2, 3, 4, 5, 6, 7}),
-                    ('工作日', {1, 2, 3, 4, 5}),
-                    ('周末', {6, 7}),
+                    (tr('每天', 'Every day'), {1, 2, 3, 4, 5, 6, 7}),
+                    (tr('工作日', 'Weekdays'), {1, 2, 3, 4, 5}),
+                    (tr('周末', 'Weekends'), {6, 7}),
                   ])
                     FilterPill(
                       label: label,
@@ -208,7 +216,7 @@ class _OpeningHoursFieldState extends State<OpeningHoursField> {
                 children: [
                   for (var day = 1; day <= 7; day++)
                     FilterPill(
-                      label: HoursValue.dayLabels[day - 1],
+                      label: tr(HoursValue.dayLabels[day - 1], HoursValue.dayLabelsEn[day - 1]),
                       selected: value.days.contains(day),
                       onTap: () {
                         final days = {...value.days};
@@ -235,7 +243,7 @@ class _OpeningHoursFieldState extends State<OpeningHoursField> {
                   ),
                   Flexible(
                     child: Text(
-                      '中午休息（分两段营业）',
+                      tr('中午休息（分两段营业）', 'Closed for a break midday (two sessions)'),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ),
@@ -251,7 +259,7 @@ class _OpeningHoursFieldState extends State<OpeningHoursField> {
                 ),
               const SizedBox(height: Space.sm),
               Text(
-                '将显示为：${value.toText()}',
+                tr('将显示为：${value.toText()}', 'Will show as: ${value.toText()}'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               FieldError(field.errorText),
@@ -300,7 +308,7 @@ class _OpeningHoursFieldState extends State<OpeningHoursField> {
         children: [
           Expanded(
             child: dropdown(
-              label: '开门',
+              label: tr('开门', 'Opens'),
               value: open,
               slots: _openSlots,
               onChanged: onOpen,
@@ -313,11 +321,11 @@ class _OpeningHoursFieldState extends State<OpeningHoursField> {
           ),
           Expanded(
             child: dropdown(
-              label: '打烊',
+              label: tr('打烊', 'Closes'),
               value: close,
               slots: _closeSlots,
               onChanged: onClose,
-              display: HoursValue.closeLabel,
+              display: HoursValue.closeLabelUi,
             ),
           ),
         ],

@@ -10,6 +10,7 @@ import '../theme/brand_colors.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
 import 'common.dart';
+import '../l10n/lang.dart';
 
 /// 附近站点与实时到站。每 30 秒自动刷新（与后端缓存时长一致）。
 class TransitPanel extends StatefulWidget {
@@ -84,13 +85,13 @@ class _TransitPanelState extends State<TransitPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('附近公交到站', style: theme.textTheme.titleLarge),
+                    Text(tr('附近公交到站', 'Nearby departures'), style: theme.textTheme.titleLarge),
                     Text(widget.subtitle, style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: '刷新',
+                tooltip: tr('刷新', 'Refresh'),
                 onPressed: _refresh,
                 icon: const Icon(Icons.refresh),
               ),
@@ -110,9 +111,9 @@ class _TransitPanelState extends State<TransitPanel> {
                 );
               }
               if (stops.isEmpty) {
-                return const EmptyState(
+                return EmptyState(
                   icon: Icons.wrong_location_outlined,
-                  title: '附近 600 米内没有站点',
+                  title: tr('附近 600 米内没有站点', 'No stops within 600 m'),
                 );
               }
               return ListView.separated(
@@ -128,7 +129,7 @@ class _TransitPanelState extends State<TransitPanel> {
                 itemBuilder: (context, index) {
                   if (index == stops.length) {
                     return Text(
-                      '数据来源：PTV Timetable API（CC BY 4.0），非 PTV 官方应用',
+                      tr('数据来源：PTV Timetable API（CC BY 4.0），非 PTV 官方应用', 'Source: PTV Timetable API (CC BY 4.0). Not an official PTV app'),
                       style: theme.textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     );
@@ -147,15 +148,15 @@ class _TransitPanelState extends State<TransitPanel> {
     if (error is TransitUnavailableException) {
       return EmptyState(
         icon: Icons.cable_outlined,
-        title: '公交数据还没接上',
+        title: tr('公交数据还没接上', 'Live transit not connected yet'),
         message: error.message,
       );
     }
     return EmptyState(
       icon: Icons.cloud_off_outlined,
-      title: '暂时获取不到到站信息',
+      title: tr('暂时获取不到到站信息', 'Departures are unavailable right now'),
       message: error is AppException ? error.message : null,
-      actionLabel: '重试',
+      actionLabel: tr('重试', 'Retry'),
       onAction: _refresh,
     );
   }
@@ -204,7 +205,7 @@ class _StopCard extends StatelessWidget {
             ),
             const SizedBox(height: Space.sm),
             if (stop.departures.isEmpty)
-              Text('接下来暂时没有班次', style: theme.textTheme.bodySmall)
+              Text(tr('接下来暂时没有班次', 'No upcoming services'), style: theme.textTheme.bodySmall)
             else
               for (final departure in stop.departures)
                 _DepartureRow(departure: departure, now: now),
@@ -226,7 +227,7 @@ class _DepartureRow extends StatelessWidget {
     final theme = Theme.of(context);
     final brand = context.brand;
     final minutes = departure.minutesFrom(now);
-    final timeLabel = minutes == 0 ? '即将到站' : '$minutes 分钟';
+    final timeLabel = minutes == 0 ? tr('即将到站', 'Now') : tr('$minutes 分钟', '$minutes min');
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.xs),
@@ -259,7 +260,7 @@ class _DepartureRow extends StatelessWidget {
           const SizedBox(width: Space.sm),
           Expanded(
             child: Text(
-              '往 ${departure.direction}',
+              tr('往 ${departure.direction}', 'To ${departure.direction}'),
               style: theme.textTheme.bodyMedium,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

@@ -11,6 +11,7 @@ import '../theme/brand_colors.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
 import 'pressable.dart';
+import '../l10n/lang.dart';
 
 /// 地图：OpenStreetMap 底图（暗色模式下加滤镜调暗）+ 价格标记 + 我的位置。
 class RestaurantMap extends StatelessWidget {
@@ -162,7 +163,7 @@ class _PriceMarker extends StatelessWidget {
           pressScale: 0.92,
           showHoverOverlay: false,
           semanticLabel:
-              '${restaurant.name}，人均 ${formatPriceShort(restaurant.pricePerPerson)}',
+              tr('${restaurant.name}，人均 ${formatPriceShort(restaurant.pricePerPerson)}', '${restaurant.name}, about ${formatPriceShort(restaurant.pricePerPerson)} per person'),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -258,7 +259,7 @@ class _UserLocationDotState extends State<_UserLocationDot>
     final color = context.brand.userLocation;
     final surface = Theme.of(context).colorScheme.surface;
     return Semantics(
-      label: '我的位置',
+      label: tr('我的位置', 'My location'),
       child: Stack(
         alignment: Alignment.center,
         children: [

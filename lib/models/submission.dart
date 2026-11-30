@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/lang.dart';
 import 'restaurant.dart';
 
 /// 用户推荐的新店。提交后进入待审核状态，审核通过才会出现在地图上。
@@ -25,7 +26,8 @@ class RestaurantSubmission {
   final String name;
   final double pricePerPerson;
   final Cuisine cuisine;
-  final Area area;
+  /// 所在区域（suburb），见 [Areas]。
+  final String area;
   final String address;
   final LatLng? location;
   final String? deal;
@@ -41,7 +43,7 @@ class RestaurantSubmission {
         'name': name,
         'price_per_person': pricePerPerson,
         'cuisine': cuisine.code,
-        'area': area.code,
+        'area': area,
         'address': address,
         if (location != null) 'lat': location!.latitude,
         if (location != null) 'lng': location!.longitude,
@@ -56,15 +58,18 @@ class RestaurantSubmission {
 
 /// 意见反馈的类型。[code] 与 `feedback.kind` 对应。
 enum FeedbackKind {
-  idea('idea', '功能建议', Icons.lightbulb_outline),
-  bug('bug', '遇到问题', Icons.bug_report_outlined),
-  data('data', '数据不准', Icons.fact_check_outlined),
-  other('other', '其他', Icons.chat_bubble_outline);
+  idea('idea', '功能建议', 'Idea', Icons.lightbulb_outline),
+  bug('bug', '遇到问题', 'Problem', Icons.bug_report_outlined),
+  data('data', '数据不准', 'Wrong data', Icons.fact_check_outlined),
+  other('other', '其他', 'Other', Icons.chat_bubble_outline);
 
-  const FeedbackKind(this.code, this.label, this.icon);
+  const FeedbackKind(this.code, this._zh, this._en, this.icon);
 
   final String code;
-  final String label;
+  final String _zh;
+  final String _en;
+
+  String get label => tr(_zh, _en);
   final IconData icon;
 }
 

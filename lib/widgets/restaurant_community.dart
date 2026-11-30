@@ -12,6 +12,7 @@ import 'common.dart';
 import 'photo_viewer.dart';
 import 'review_forms.dart';
 import 'star_rating.dart';
+import '../l10n/lang.dart';
 
 /// 详情页下半部分：菜单、网友实拍、点评列表。
 ///
@@ -69,16 +70,16 @@ class _RestaurantCommunityState extends State<RestaurantCommunity> {
         if (snapshot.hasError) {
           final error = snapshot.error;
           return _Section(
-            title: '菜单与点评',
+            title: tr('菜单与点评', 'Menu & reviews'),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    error is AppException ? error.message : '加载失败了',
+                    error is AppException ? error.message : tr('加载失败了', 'Failed to load'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
-                TextButton(onPressed: _reload, child: const Text('重试')),
+                TextButton(onPressed: _reload, child: Text(tr('重试', 'Retry'))),
               ],
             ),
           );
@@ -152,14 +153,14 @@ class _MenuSection extends StatelessWidget {
     final brand = context.brand;
 
     return _Section(
-      title: '菜单',
+      title: tr('菜单', 'Menu'),
       action: TextButton.icon(
         onPressed: onSuggest,
         icon: const Icon(Icons.add, size: 18),
-        label: const Text('补充菜品'),
+        label: Text(tr('补充菜品', 'Add a dish')),
       ),
       child: menu.isEmpty
-          ? Text('还没有录入菜单，吃过的话帮忙补充一道吧', style: theme.textTheme.bodySmall)
+          ? Text(tr('还没有录入菜单，吃过的话帮忙补充一道吧', 'No menu yet. Been here? Add a dish you tried'), style: theme.textTheme.bodySmall)
           : Column(
               children: [
                 for (final dish in menu)
@@ -179,7 +180,7 @@ class _MenuSection extends StatelessWidget {
                                   Text(dish.name, style: theme.textTheme.bodyLarge),
                                   if (dish.isSignature)
                                     Tag(
-                                      label: '招牌',
+                                      label: tr('招牌', 'Signature'),
                                       icon: Icons.local_fire_department,
                                       background: brand.dealBg,
                                       foreground: brand.dealFg,
@@ -216,7 +217,7 @@ class _PhotoWall extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Section(
-      title: '网友实拍 · ${urls.length}',
+      title: tr('网友实拍 · ${urls.length}', 'Photos · ${urls.length}'),
       child: SizedBox(
         height: 104,
         child: ListView.separated(
@@ -243,17 +244,17 @@ class _ReviewSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Section(
-      title: reviews.isEmpty ? '点评' : '点评 · ${reviews.length}',
+      title: reviews.isEmpty ? tr('点评', 'Reviews') : tr('点评 · ${reviews.length}', 'Reviews · ${reviews.length}'),
       action: FilledButton.tonalIcon(
         onPressed: onWrite,
         icon: const Icon(Icons.rate_review_outlined, size: 18),
-        label: const Text('写点评'),
+        label: Text(tr('写点评', 'Write a review')),
       ),
       child: reviews.isEmpty
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: Space.md),
               child: Text(
-                '还没有人点评，来当第一个吧',
+                tr('还没有人点评，来当第一个吧', 'No reviews yet. Be the first!'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             )

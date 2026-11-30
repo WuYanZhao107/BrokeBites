@@ -11,6 +11,7 @@ import '../theme/tokens.dart';
 import '../utils/image_compress.dart';
 import 'form_kit.dart';
 import 'star_rating.dart';
+import '../l10n/lang.dart';
 
 const int _maxPhotos = 3;
 const int _maxPhotoBytes = 5 * 1024 * 1024;
@@ -50,13 +51,13 @@ class _ReviewFormState extends State<ReviewForm> {
 
   String? _validateComment(String? value) {
     final text = value?.trim() ?? '';
-    if (text.length < 5) return '至少写 5 个字，说说好不好吃、值不值';
-    if (text.length > 500) return '最多 500 个字';
+    if (text.length < 5) return tr('至少写 5 个字，说说好不好吃、值不值', 'Write at least 5 characters: was it tasty and worth it?');
+    if (text.length > 500) return tr('最多 500 个字', '500 characters max');
     return null;
   }
 
   String? _validateNickname(String? value) =>
-      (value?.trim().length ?? 0) > 20 ? '昵称最多 20 个字' : null;
+      (value?.trim().length ?? 0) > 20 ? tr('昵称最多 20 个字', 'Nickname: 20 characters max') : null;
 
   Future<void> _pickPhotos() async {
     final remaining = _maxPhotos - _photos.length;
@@ -79,9 +80,9 @@ class _ReviewFormState extends State<ReviewForm> {
       );
       for (final image in results) {
         if (!_allowedMimeTypes.contains(image.mimeType)) {
-          error = '这张图片的格式不支持，换一张 JPG / PNG 试试';
+          error = tr('这张图片的格式不支持，换一张 JPG / PNG 试试', 'This image format is not supported. Try a JPG or PNG');
         } else if (image.bytes.length > _maxPhotoBytes) {
-          error = '有图片压缩后仍超过 5MB，已跳过';
+          error = tr('有图片压缩后仍超过 5MB，已跳过', 'A photo was still over 5MB after compression and was skipped');
         } else {
           picked.add(PickedPhoto(bytes: image.bytes, mimeType: image.mimeType));
         }
@@ -92,7 +93,7 @@ class _ReviewFormState extends State<ReviewForm> {
         _photoError = error;
       });
     } on PlatformException {
-      if (mounted) setState(() => _photoError = '没能打开相册，再试一次');
+      if (mounted) setState(() => _photoError = tr('没能打开相册，再试一次', 'Could not open your photos. Please try again'));
     } finally {
       if (mounted) setState(() => _picking = false);
     }
@@ -135,7 +136,7 @@ class _ReviewFormState extends State<ReviewForm> {
       widget.onSubmitted?.call();
       await state.refreshRatings();
       navigator.pop();
-      messenger.showSnackBar(const SnackBar(content: Text('点评发布啦，谢谢分享！')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('点评发布啦，谢谢分享！', 'Review posted. Thanks for sharing!'))));
     } on AppException catch (e) {
       if (mounted) {
         setState(() {
@@ -149,25 +150,25 @@ class _ReviewFormState extends State<ReviewForm> {
   @override
   Widget build(BuildContext context) {
     final submitLabel = _submitting && _photos.isNotEmpty
-        ? '上传照片 $_uploaded/${_photos.length}'
-        : '发布点评';
+        ? tr('上传照片 $_uploaded/${_photos.length}', 'Uploading photos $_uploaded/${_photos.length}')
+        : tr('发布点评', 'Post review');
 
     return FormPanel(
       formKey: _formKey,
-      title: '点评 ${widget.restaurant.name}',
-      subtitle: '真实的体验最有用：价格、分量、味道、排队情况都可以写。',
+      title: tr('点评 ${widget.restaurant.name}', 'Review ${widget.restaurant.name}'),
+      subtitle: tr('真实的体验最有用：价格、分量、味道、排队情况都可以写。', 'Real experiences help most: price, portion size, taste, wait times.'),
       submitLabel: submitLabel,
       submitting: _submitting,
       submitError: _submitError,
       onSubmit: _submit,
       children: [
-        const FieldLabel('打分', required: true),
+        FieldLabel(tr('打分', 'Rating'), required: true),
         StarRatingField(
           value: _rating,
           onChanged: (value) => setState(() => _rating = value),
         ),
         const SizedBox(height: Space.lg),
-        const FieldLabel('点评', required: true),
+        FieldLabel(tr('点评', 'Reviews'), required: true),
         TextFormField(
           controller: _comment,
           minLines: 3,
@@ -176,11 +177,11 @@ class _ReviewFormState extends State<ReviewForm> {
           validator: _validateComment,
           decoration: fieldDecoration(
             context,
-            hint: '比如：牛腩饭 \$9.99 分量很足，饭点要排 10 分钟',
+            hint: tr('比如：牛腩饭 \$9.99 分量很足，饭点要排 10 分钟', 'e.g. Beef brisket rice for \$9.99, generous portion, 10 min queue at lunch'),
           ),
         ),
         const SizedBox(height: Space.sm),
-        const FieldLabel('照片', hint: '选填，最多 3 张实拍图'),
+        FieldLabel(tr('照片', 'Photos'), hint: tr('选填，最多 3 张实拍图', 'Optional, up to 3 of your own photos')),
         _PhotoStrip(
           photos: _photos,
           picking: _picking,
@@ -189,19 +190,19 @@ class _ReviewFormState extends State<ReviewForm> {
         ),
         FieldError(_photoError),
         const SizedBox(height: Space.lg),
-        const FieldLabel('昵称', hint: '选填，不填显示"匿名穷鬼"'),
+        FieldLabel(tr('昵称', 'Nickname'), hint: tr('选填，不填显示"匿名穷鬼"', 'Optional, shown as "Anonymous foodie" if left blank')),
         TextFormField(
           controller: _nickname,
           maxLength: 20,
           validator: _validateNickname,
           decoration: fieldDecoration(
             context,
-            hint: '匿名穷鬼',
+            hint: tr('匿名穷鬼', 'Anonymous foodie'),
             prefixIcon: const Icon(Icons.person_outline),
           ),
         ),
         Text(
-          '点评会公开显示，请不要写电话、邮箱等个人信息。',
+          tr('点评会公开显示，请不要写电话、邮箱等个人信息。', 'Reviews are public. Please do not include phone numbers, emails or other personal details.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
@@ -250,7 +251,7 @@ class _PhotoStrip extends StatelessWidget {
                 top: -8,
                 right: -8,
                 child: IconButton.filled(
-                  tooltip: '移除',
+                  tooltip: tr('移除', 'Remove'),
                   visualDensity: VisualDensity.compact,
                   iconSize: 16,
                   style: IconButton.styleFrom(
@@ -344,7 +345,7 @@ class _DishFormState extends State<DishForm> {
       );
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(content: Text('谢谢补充！审核后就会出现在菜单里')),
+        SnackBar(content: Text(tr('谢谢补充！审核后就会出现在菜单里', 'Thanks! It will appear on the menu after review'))),
       );
     } on AppException catch (e) {
       if (mounted) {
@@ -360,21 +361,21 @@ class _DishFormState extends State<DishForm> {
   Widget build(BuildContext context) {
     return FormPanel(
       formKey: _formKey,
-      title: '补充一道菜',
+      title: tr('补充一道菜', 'Add a dish'),
       subtitle: widget.restaurant.name,
-      submitLabel: '提交',
+      submitLabel: tr('提交', 'Submit'),
       submitting: _submitting,
       submitError: _submitError,
       onSubmit: _submit,
       children: [
-        const FieldLabel('菜名', required: true),
+        FieldLabel(tr('菜名', 'Dish name'), required: true),
         TextFormField(
           controller: _name,
           maxLength: 60,
-          validator: (v) => (v?.trim().isEmpty ?? true) ? '菜名必填' : null,
-          decoration: fieldDecoration(context, hint: '比如：牛腩饭'),
+          validator: (v) => (v?.trim().isEmpty ?? true) ? tr('菜名必填', 'Dish name is required') : null,
+          decoration: fieldDecoration(context, hint: tr('比如：牛腩饭', 'e.g. Beef brisket rice')),
         ),
-        const FieldLabel('价格（澳元）', required: true),
+        FieldLabel(tr('价格（澳元）', 'Price (AUD)'), required: true),
         TextFormField(
           controller: _price,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -383,8 +384,8 @@ class _DishFormState extends State<DishForm> {
           ],
           validator: (v) {
             final price = double.tryParse(v?.trim() ?? '');
-            if (price == null) return '填一个数字，比如 9.99';
-            if (price <= 0 || price >= 200) return '价格应在 \$0–\$199 之间';
+            if (price == null) return tr('填一个数字，比如 9.99', 'Enter a number, e.g. 9.99');
+            if (price <= 0 || price >= 200) return tr('价格应在 \$0–\$199 之间', 'Price should be between \$0 and \$199');
             return null;
           },
           decoration: fieldDecoration(
@@ -394,13 +395,13 @@ class _DishFormState extends State<DishForm> {
           ),
         ),
         const SizedBox(height: Space.lg),
-        const FieldLabel('备注', hint: '选填'),
+        FieldLabel(tr('备注', 'Notes'), hint: tr('选填', 'Optional')),
         TextFormField(
           controller: _note,
           maxLength: 120,
-          decoration: fieldDecoration(context, hint: '比如：分量大、周二半价'),
+          decoration: fieldDecoration(context, hint: tr('比如：分量大、周二半价', 'e.g. Big portions, half price on Tuesdays')),
         ),
-        const FieldLabel('你的邮箱', hint: '选填'),
+        FieldLabel(tr('你的邮箱', 'Your email'), hint: tr('选填', 'Optional')),
         TextFormField(
           controller: _contact,
           keyboardType: TextInputType.emailAddress,

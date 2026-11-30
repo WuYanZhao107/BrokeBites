@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'adaptive_panel.dart';
 import 'pressable.dart';
+import '../l10n/lang.dart';
 
 /// 胶囊形筛选按钮。选中态切换背景色，hover / 按下有缩放反馈。
 class FilterPill extends StatelessWidget {
@@ -103,7 +104,7 @@ class FilterBar extends StatelessWidget {
 
     final pills = <Widget>[
       _MenuPill<PriceFilter>(
-        label: state.price == PriceFilter.any ? '人均' : state.price.label,
+        label: state.price == PriceFilter.any ? tr('人均', 'Price') : state.price.label,
         icon: Icons.payments_outlined,
         selected: state.price != PriceFilter.any,
         elevated: elevated,
@@ -112,11 +113,23 @@ class FilterBar extends StatelessWidget {
         current: state.price,
         onSelected: state.setPrice,
       ),
+      _MenuPill<DistanceFilter>(
+        label: state.distance == DistanceFilter.any
+            ? tr('距离', 'Distance')
+            : state.distance.label,
+        icon: Icons.near_me_outlined,
+        selected: state.distance != DistanceFilter.any,
+        elevated: elevated,
+        options: DistanceFilter.values,
+        optionLabel: (d) => d.label,
+        current: state.distance,
+        onSelected: state.setDistance,
+      ),
       FilterPill(
         label: switch (state.cuisines.length) {
-          0 => '菜系',
+          0 => tr('菜系', 'Cuisine'),
           1 => state.cuisines.first.label,
-          final n => '菜系 · $n',
+          final n => tr('菜系 · $n', 'Cuisine · $n'),
         },
         icon: Icons.restaurant_menu,
         trailingIcon: Icons.arrow_drop_down,
@@ -127,39 +140,39 @@ class FilterBar extends StatelessWidget {
           builder: (_) => const CuisinePicker(),
         ),
       ),
-      _MenuPill<Area?>(
-        label: state.area?.label ?? '区域',
+      _MenuPill<String?>(
+        label: state.area ?? tr('区域', 'Area'),
         icon: Icons.map_outlined,
         selected: state.area != null,
         elevated: elevated,
-        options: const [null, Area.cbd, Area.carlton],
-        optionLabel: (a) => a?.label ?? '全部区域',
+        options: [null, ...state.areas],
+        optionLabel: (a) => a ?? tr('全部区域', 'All areas'),
         current: state.area,
         onSelected: state.setArea,
       ),
       FilterPill(
-        label: '有折扣',
+        label: tr('有折扣', 'Deals'),
         icon: Icons.local_offer_outlined,
         selected: state.dealsOnly,
         elevated: elevated,
         onTap: state.toggleDealsOnly,
       ),
       FilterPill(
-        label: '学生价',
+        label: tr('学生价', 'Student deals'),
         icon: Icons.school_outlined,
         selected: state.studentOnly,
         elevated: elevated,
         onTap: state.toggleStudentOnly,
       ),
       FilterPill(
-        label: '营业中',
+        label: tr('营业中', 'Open now'),
         icon: Icons.schedule,
         selected: state.openNow,
         elevated: elevated,
         onTap: state.toggleOpenNow,
       ),
       FilterPill(
-        label: '收藏',
+        label: tr('收藏', 'Saved'),
         icon: state.favoritesOnly ? Icons.favorite : Icons.favorite_border,
         selected: state.favoritesOnly,
         elevated: elevated,
@@ -167,7 +180,7 @@ class FilterBar extends StatelessWidget {
       ),
       if (state.activeFilterCount > 0)
         FilterPill(
-          label: '清除 ${state.activeFilterCount}',
+          label: tr('清除 ${state.activeFilterCount}', 'Clear ${state.activeFilterCount}'),
           icon: Icons.filter_alt_off_outlined,
           elevated: elevated,
           onTap: state.clearFilters,
@@ -271,9 +284,9 @@ class CuisinePicker extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('想吃什么', style: textTheme.titleLarge),
+          Text(tr('想吃什么', 'What are you craving?'), style: textTheme.titleLarge),
           const SizedBox(height: Space.xs),
-          Text('可以多选，不选就是全部', style: textTheme.bodySmall),
+          Text(tr('可以多选，不选就是全部', 'Pick any number, or none for all'), style: textTheme.bodySmall),
           const SizedBox(height: Space.lg),
           Wrap(
             spacing: Space.sm,
@@ -293,15 +306,15 @@ class CuisinePicker extends StatelessWidget {
             children: [
               TextButton(
                 onPressed: state.cuisines.isEmpty ? null : state.clearCuisines,
-                child: const Text('全部清除'),
+                child: Text(tr('全部清除', 'Clear all')),
               ),
               const Spacer(),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: Text(
                   state.cuisines.isEmpty
-                      ? '看全部'
-                      : '看 ${state.filtered.length} 家店',
+                      ? tr('看全部', 'Show all')
+                      : tr('看 ${state.filtered.length} 家店', 'Show ${state.filtered.length} places'),
                 ),
               ),
             ],
@@ -322,7 +335,7 @@ class SortToggle extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Semantics(
-      label: '排序方式',
+      label: tr('排序方式', 'Sort by'),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh,

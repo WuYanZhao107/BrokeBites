@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
+import '../l10n/lang.dart';
 
 /// 一家店的平均分与点评数，对应视图 `restaurant_ratings`。
 @immutable
@@ -47,7 +48,7 @@ class Review {
         id: json['id'].toString(),
         rating: (json['rating'] as num).toInt(),
         comment: json['comment'] as String? ?? '',
-        nickname: json['nickname'] as String? ?? '匿名穷鬼',
+        nickname: json['nickname'] as String? ?? tr('匿名穷鬼', 'Anonymous foodie'),
         photoPaths: (json['photo_paths'] as List<dynamic>? ?? const [])
             .whereType<String>()
             .toList(growable: false),

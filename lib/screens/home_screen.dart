@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -6,7 +7,9 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/restaurant.dart';
+import '../models/place.dart';
 import '../state/app_scope.dart';
+import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/adaptive_panel.dart';
 import '../widgets/app_menu.dart';
@@ -18,6 +21,7 @@ import '../widgets/restaurant_map.dart';
 import '../widgets/results_list.dart';
 import '../widgets/search_field.dart';
 import '../widgets/transit_panel.dart';
+import '../l10n/lang.dart';
 
 /// 首页：地图 + 列表 + 详情，按屏幕宽度切换三种布局。
 ///
@@ -34,11 +38,74 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final MapController _mapController = MapController();
   bool _mapReady = false;
+  bool _autoLocated = false;
+  bool _mobileLayout = true;
+
+  /// 监听区域筛选：选了某个区时，地图移到这个区的店。
+  AppState? _state;
+  String? _lastArea;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final state = AppScope.read(context);
+    if (!identical(state, _state)) {
+      _state?.removeListener(_onStateChanged);
+      _state = state..addListener(_onStateChanged);
+      _lastArea = state.area;
+    }
+  }
 
   @override
   void dispose() {
+    _state?.removeListener(_onStateChanged);
     _mapController.dispose();
     super.dispose();
+  }
+
+  void _onStateChanged() {
+    final state = _state!;
+    if (state.area == _lastArea) return;
+    _lastArea = state.area;
+    if (state.area != null) {
+      _fitTo([for (final r in state.filtered) r.location]);
+    }
+  }
+
+  /// 地图准备好后自动定位一次：定位成功且在墨尔本，就把地图移到用户附近。
+  /// 用户拒绝定位时不提示，地图停在市中心。
+  void _onMapReady() {
+    _mapReady = true;
+    if (_autoLocated) return;
+    _autoLocated = true;
+    unawaited(_locateOnStart());
+  }
+
+  Future<void> _locateOnStart() async {
+    final state = AppScope.read(context);
+    if (state.userLocation == null && await state.locate() != null) return;
+    final location = state.userLocation;
+    if (!mounted || location == null || !PlaceResult.inMelbourne(location)) return;
+    _moveTo(location, minZoom: 15);
+  }
+
+  /// 把地图缩放到能看到所有 [points]，避开手机上的顶栏和底部列表。
+  void _fitTo(List<LatLng> points) {
+    if (!_mapReady || points.isEmpty) return;
+    if (points.length == 1) {
+      _moveTo(points.single, minZoom: 15);
+      return;
+    }
+    final top = MediaQuery.paddingOf(context).top;
+    _mapController.fitCamera(
+      CameraFit.coordinates(
+        coordinates: points,
+        padding: _mobileLayout
+            ? EdgeInsets.fromLTRB(40, top + 170, 40, 320)
+            : const EdgeInsets.all(64),
+        maxZoom: 16,
+      ),
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -106,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => TransitPanel(
         repository: state.transitRepository,
         at: at,
-        subtitle: usingMap ? '地图中心附近' : '你的位置附近',
+        subtitle: usingMap ? tr('地图中心附近', 'Near map centre') : tr('你的位置附近', 'Near you'),
       ),
     );
   }
@@ -118,6 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final size = ScreenSize.fromWidth(MediaQuery.sizeOf(context).width);
+    _mobileLayout = size == ScreenSize.mobile;
 
     return CallbackShortcuts(
       bindings: {
@@ -139,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _map({required bool mobile}) => RestaurantMap(
         controller: _mapController,
-        onReady: () => _mapReady = true,
+        onReady: _onMapReady,
         onMarkerTap: (r) => _open(r, asSheet: mobile),
         // 手机上底部有列表面板，版权声明放到左上角筛选栏下方
         attributionAlignment:
@@ -247,6 +315,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       BrandMark(size: 32),
                       SizedBox(width: Space.sm),
                       Expanded(child: SearchField(dense: true)),
+                      LanguageToggleButton(),
                       ThemeToggleButton(),
                       AppMenuButton(),
                     ],
@@ -335,10 +404,11 @@ class _SidePanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('BrokeBites', style: textTheme.titleLarge),
-                    Text('墨尔本 CBD · Carlton 穷鬼地图', style: textTheme.bodySmall),
+                    Text(tr('墨尔本穷鬼地图', 'Cheap eats around Melbourne'), style: textTheme.bodySmall),
                   ],
                 ),
               ),
+              const LanguageToggleButton(),
               const ThemeToggleButton(),
               const AppMenuButton(),
             ],
