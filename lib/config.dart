@@ -50,7 +50,7 @@ abstract final class AppConfig {
   static const double fallbackLat = -37.8102;
   static const double fallbackLng = 144.9628;
 
-  /// 地图初始视野中心：CBD 北侧与 Carlton 之间。
+  /// 地图初始视野中心（还没定位时）：CBD 北侧与 Carlton 之间。
   static const double initialLat = -37.8060;
   static const double initialLng = 144.9640;
 }
