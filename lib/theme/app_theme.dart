@@ -81,7 +81,7 @@ abstract final class AppTheme {
     final scheme = isDark ? _darkScheme : _lightScheme;
     final textTheme = _textTheme(scheme.onSurface, scheme.onSurfaceVariant);
     final buttonShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(Radii.md),
+      borderRadius: BorderRadius.circular(14),
     );
 
     return ThemeData(
@@ -108,7 +108,15 @@ abstract final class AppTheme {
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: Space.lg),
           shape: buttonShape,
-          side: BorderSide(color: scheme.outline),
+          // 玻璃上的次要按钮：半透明白底 + 白描边
+          backgroundColor: isDark
+              ? const Color(0xFFFFF0E6).withValues(alpha: 0.07)
+              : Colors.white.withValues(alpha: 0.55),
+          side: BorderSide(
+            color: isDark
+                ? const Color(0xFFFFF0E6).withValues(alpha: 0.14)
+                : scheme.outlineVariant,
+          ),
           foregroundColor: scheme.onSurface,
           textStyle: textTheme.labelLarge,
         ),

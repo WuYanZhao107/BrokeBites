@@ -138,14 +138,21 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      showDragHandle: false,
+      barrierColor: Colors.black.withValues(alpha: 0.12),
       builder: (_) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.62,
         minChildSize: 0.4,
         maxChildSize: 0.95,
-        builder: (_, controller) => RestaurantDetail(
-          restaurantId: restaurant.id,
-          scrollController: controller,
+        builder: (_, controller) => GlassSheet(
+          expand: true,
+          child: RestaurantDetail(
+            restaurantId: restaurant.id,
+            scrollController: controller,
+          ),
         ),
       ),
     );
@@ -221,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
             mobile ? Alignment.topLeft : Alignment.bottomRight,
         attributionPadding: mobile
             ? EdgeInsets.only(
-                top: MediaQuery.paddingOf(context).top + 136,
+                top: MediaQuery.paddingOf(context).top + 128,
                 left: Space.md,
               )
             : const EdgeInsets.all(Space.sm),
@@ -310,13 +317,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Expanded(
                     child: SizedBox(
-                      height: 48,
+                      height: 52,
                       child: Glass(
                         borderRadius: BorderRadius.circular(Radii.pill),
                         padding: const EdgeInsets.only(left: Space.sm),
                         child: const Row(
                           children: [
-                            BrandMark(size: 30),
+                            BrandMark(size: 36),
+                            SizedBox(width: Space.xs),
                             Expanded(
                               child: SearchField(dense: true, onGlass: true),
                             ),
@@ -326,11 +334,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(width: Space.sm),
-                  const GlassCircle(child: LanguageToggleButton()),
-                  const SizedBox(width: Space.xs + 2),
-                  const GlassCircle(child: ThemeToggleButton()),
-                  const SizedBox(width: Space.xs + 2),
-                  const GlassCircle(child: AppMenuButton()),
+                  const GlassCircle(size: 52, child: LanguageToggleButton()),
+                  const SizedBox(width: Space.sm),
+                  // 手机上主题切换放进「更多」菜单，给搜索框留出空间
+                  const GlassCircle(
+                    size: 52,
+                    child: AppMenuButton(includeTheme: true),
+                  ),
                 ],
               ),
               const SizedBox(height: Space.xs),

@@ -75,7 +75,11 @@ class RestaurantMap extends StatelessWidget {
           retinaMode: tileUrl.contains('{r}') && RetinaMode.isHighDensity(context),
           userAgentPackageName: 'app.brokebites',
           maxNativeZoom: AppConfig.mapMaxNativeZoom,
-          tileBuilder: isDark && !useDarkTiles ? _darkTileBuilder : null,
+          tileBuilder: !isDark
+              ? null
+              : useDarkTiles
+                  ? _warmDarkTileBuilder
+                  : _darkTileBuilder,
         ),
         MarkerLayer(
           markers: [
@@ -306,6 +310,7 @@ class _MapAttribution extends StatelessWidget {
     final style = theme.textTheme.labelSmall?.copyWith(
       color: scheme.onSurfaceVariant,
       fontWeight: FontWeight.w500,
+      fontSize: 10,
     );
 
     Widget link(String label, String url) => Pressable(
@@ -322,8 +327,8 @@ class _MapAttribution extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surface.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(Radii.sm),
+        color: scheme.surface.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -355,3 +360,14 @@ Widget _darkTileBuilder(BuildContext context, Widget tile, TileImage _) {
     child: tile,
   );
 }
+
+/// 暗色底图（MapTiler dark 偏冷蓝）：降低饱和度并往暖色偏，配合暖炭色界面。
+const ColorFilter _warmDarkFilter = ColorFilter.matrix(<double>[
+    0.4937, 0.5507, 0.0556, 0, 0, //
+    0.1488, 0.8006, 0.0505, 0, 0, //
+    0.128, 0.4306, 0.3015, 0, 0, //
+    0, 0, 0, 1, 0,
+]);
+
+Widget _warmDarkTileBuilder(BuildContext context, Widget tile, TileImage _) =>
+    ColorFiltered(colorFilter: _warmDarkFilter, child: tile);

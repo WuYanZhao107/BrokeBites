@@ -9,6 +9,7 @@ import '../utils/format.dart';
 import '../utils/geo.dart';
 import 'adaptive_panel.dart';
 import 'common.dart';
+import 'glass.dart';
 import 'report_form.dart';
 import 'restaurant_community.dart';
 import 'star_rating.dart';
@@ -182,7 +183,12 @@ class RestaurantDetail extends StatelessWidget {
           spacing: Space.sm,
           runSpacing: Space.sm,
           children: [
-            FilledButton.icon(
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                backgroundColor: SelectedStyle.of(context).background,
+                foregroundColor: SelectedStyle.of(context).foreground,
+                side: BorderSide(color: SelectedStyle.of(context).border, width: 1.5),
+              ),
               onPressed: () => _open(context, _directionsUri(r)),
               icon: const Icon(Icons.directions_walk, size: 18),
               label: Text(tr('导航过去', 'Directions')),
