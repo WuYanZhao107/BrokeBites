@@ -152,7 +152,8 @@ class FilterBar extends StatelessWidget {
     final pills = <Widget>[
       _MenuPill<PriceFilter>(
         label: state.price == PriceFilter.any ? tr('人均', 'Price') : state.price.label,
-        icon: Icons.payments_outlined,
+        icon: Icons.paid,
+        iconColor: const Color(0xFFE0A800),
         selected: state.price != PriceFilter.any,
         elevated: elevated,
         options: PriceFilter.values,
@@ -164,7 +165,8 @@ class FilterBar extends StatelessWidget {
         label: state.distance == DistanceFilter.any
             ? tr('距离', 'Distance')
             : state.distance.label,
-        icon: Icons.near_me_outlined,
+        icon: Icons.near_me,
+        iconColor: const Color(0xFF3B82F6),
         selected: state.distance != DistanceFilter.any,
         elevated: elevated,
         options: DistanceFilter.values,
@@ -178,7 +180,8 @@ class FilterBar extends StatelessWidget {
           1 => state.cuisines.first.label,
           final n => tr('菜系 · $n', 'Cuisine · $n'),
         },
-        icon: Icons.restaurant_menu,
+        icon: Icons.ramen_dining,
+        iconColor: const Color(0xFF10B981),
         trailingIcon: Icons.arrow_drop_down,
         selected: state.cuisines.isNotEmpty,
         elevated: elevated,
@@ -189,7 +192,8 @@ class FilterBar extends StatelessWidget {
       ),
       _MenuPill<String?>(
         label: state.area ?? tr('区域', 'Area'),
-        icon: Icons.map_outlined,
+        icon: Icons.location_on,
+        iconColor: const Color(0xFFEF6C57),
         selected: state.area != null,
         elevated: elevated,
         options: [null, ...state.areas],
@@ -199,31 +203,31 @@ class FilterBar extends StatelessWidget {
       ),
       FilterPill(
         label: tr('有折扣', 'Deals'),
-        icon: Icons.local_offer_outlined,
-        iconColor: brand.dealFg,
+        icon: Icons.local_offer,
+        iconColor: const Color(0xFFF59E0B),
         selected: state.dealsOnly,
         elevated: elevated,
         onTap: state.toggleDealsOnly,
       ),
       FilterPill(
         label: tr('学生价', 'Student deals'),
-        icon: Icons.school_outlined,
-        iconColor: brand.studentFg,
+        icon: Icons.school,
+        iconColor: const Color(0xFF8B5CF6),
         selected: state.studentOnly,
         elevated: elevated,
         onTap: state.toggleStudentOnly,
       ),
       FilterPill(
         label: tr('营业中', 'Open now'),
-        icon: Icons.schedule,
-        iconColor: brand.openFg,
+        icon: Icons.watch_later,
+        iconColor: const Color(0xFF22A06B),
         selected: state.openNow,
         elevated: elevated,
         onTap: state.toggleOpenNow,
       ),
       FilterPill(
         label: tr('收藏', 'Saved'),
-        icon: state.favoritesOnly ? Icons.favorite : Icons.favorite_border,
+        icon: Icons.favorite,
         iconColor: brand.favorite,
         selected: state.favoritesOnly,
         elevated: elevated,
@@ -269,6 +273,7 @@ class _MenuPill<T> extends StatelessWidget {
   const _MenuPill({
     required this.label,
     required this.icon,
+    this.iconColor,
     required this.selected,
     required this.elevated,
     required this.options,
@@ -279,6 +284,7 @@ class _MenuPill<T> extends StatelessWidget {
 
   final String label;
   final IconData icon;
+  final Color? iconColor;
   final bool selected;
   final bool elevated;
   final List<T> options;
@@ -306,6 +312,7 @@ class _MenuPill<T> extends StatelessWidget {
       builder: (context, controller, _) => FilterPill(
         label: label,
         icon: icon,
+        iconColor: iconColor,
         trailingIcon: Icons.arrow_drop_down,
         selected: selected,
         elevated: elevated,
