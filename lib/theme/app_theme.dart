@@ -128,6 +128,55 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.xl)),
         ),
       ),
+      // 下拉菜单：大圆角 + 半透明 + 细白边，和玻璃控件一致
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(
+            isDark
+                ? const Color(0xFF2B2623).withValues(alpha: 0.96)
+                : Colors.white.withValues(alpha: 0.96),
+          ),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          elevation: const WidgetStatePropertyAll(10),
+          shadowColor: WidgetStatePropertyAll(
+            Colors.black.withValues(alpha: isDark ? 0.5 : 0.18),
+          ),
+          padding: const WidgetStatePropertyAll(EdgeInsets.all(6)),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: isDark
+                    ? const Color(0xFFFFF0E6).withValues(alpha: 0.10)
+                    : Colors.white.withValues(alpha: 0.9),
+              ),
+            ),
+          ),
+        ),
+      ),
+      menuButtonTheme: MenuButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(160, 42)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: Space.md),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          textStyle: WidgetStatePropertyAll(textTheme.bodyMedium),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: isDark ? const Color(0xFF2B2623) : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: scheme.inverseSurface.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: buttonShape,

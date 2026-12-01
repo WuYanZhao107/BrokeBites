@@ -252,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> {
           width: panelWidth,
           child: Glass(
             level: GlassLevel.strong,
-            borderRadius: BorderRadius.circular(Radii.xl),
+            borderRadius: BorderRadius.circular(30),
             child: _SidePanel(onOpen: (r) => _open(r, asSheet: false)),
           ),
         ),
@@ -417,17 +417,23 @@ class _SidePanel extends StatelessWidget {
             ],
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: Space.xl),
-          child: SearchField(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+          child: DecoratedBox(
+            decoration: GlassTile.decoration(
+              context,
+              radius: Radii.pill,
+              shadow: false,
+            ),
+            child: const SearchField(dense: true, onGlass: true),
+          ),
         ),
         const SizedBox(height: Space.sm),
         const FilterBar(
           wrap: true,
           padding: EdgeInsets.symmetric(horizontal: Space.xl),
         ),
-        const SizedBox(height: Space.lg),
-        const Divider(),
+        const SizedBox(height: Space.xs),
         Expanded(
           child: ResultsList(
             onOpen: onOpen,
@@ -461,7 +467,7 @@ class _DetailCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Glass(
       level: GlassLevel.strong,
-      borderRadius: BorderRadius.circular(Radii.xl),
+      borderRadius: BorderRadius.circular(26),
       child: RestaurantDetail(
         restaurantId: restaurantId,
         onClose: () => AppScope.read(context).select(null),

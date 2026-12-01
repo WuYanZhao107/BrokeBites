@@ -42,13 +42,12 @@ class RestaurantCard extends StatelessWidget {
       selected: selected,
       semanticLabel: tr('${r.name}，人均 ${formatPriceShort(r.pricePerPerson)}', '${r.name}, about ${formatPriceShort(r.pricePerPerson)} per person'),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: selected
-              ? Color.alphaBlend(SelectedStyle.of(context).background, scheme.surface)
-              : scheme.surface.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: SelectedStyle.of(context).background,
+                borderRadius: BorderRadius.circular(20),
+              )
+            : GlassTile.decoration(context),
         child: Stack(
           children: [
             Padding(
@@ -162,7 +161,7 @@ class RestaurantCard extends StatelessWidget {
                   duration: Motion.normal,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Radii.lg),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: SelectedStyle.of(context).border,
                         width: 1.5,

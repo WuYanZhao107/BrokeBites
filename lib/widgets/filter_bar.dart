@@ -57,7 +57,7 @@ class FilterPill extends StatelessWidget {
           softWrap: false,
           style: theme.textTheme.labelMedium?.copyWith(
             color: foreground,
-            fontWeight: selected ? FontWeight.w700 : null,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
         if (trailingIcon != null) ...[
@@ -93,7 +93,7 @@ class FilterPill extends StatelessWidget {
                 borderRadius: BorderRadius.circular(Radii.pill),
                 border: Border.all(
                   color: selected ? sel.border : Colors.transparent,
-                  width: 1.2,
+                  width: 1.5,
                 ),
               ),
               child: row,
@@ -115,14 +115,13 @@ class FilterPill extends StatelessWidget {
         curve: Motion.curve,
         height: 36,
         padding: pad,
-        decoration: BoxDecoration(
-          color: selected ? sel.background : scheme.surface,
-          borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(
-            color: selected ? sel.border : scheme.outlineVariant,
-            width: selected ? 1.2 : 1,
-          ),
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: sel.background,
+                borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(color: sel.border, width: 1.5),
+              )
+            : GlassTile.decoration(context, radius: Radii.pill, shadow: false),
         child: row,
       ),
     );
@@ -384,13 +383,12 @@ class SortToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final scheme = Theme.of(context).colorScheme;
 
     return Semantics(
       label: tr('排序方式', 'Sort by'),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHigh,
+          color: GlassTile.track(context),
           borderRadius: BorderRadius.circular(Radii.pill),
         ),
         child: Padding(
@@ -443,7 +441,7 @@ class _SortOption extends StatelessWidget {
         height: 30,
         padding: const EdgeInsets.symmetric(horizontal: Space.md),
         decoration: BoxDecoration(
-          color: selected ? scheme.surface : Colors.transparent,
+          color: selected ? GlassTile.thumb(context) : Colors.transparent,
           borderRadius: BorderRadius.circular(Radii.pill),
           boxShadow: selected ? Shadows.subtle(theme.brightness) : null,
         ),
