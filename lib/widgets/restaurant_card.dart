@@ -5,6 +5,7 @@ import '../state/app_scope.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
 import 'common.dart';
+import 'glass.dart';
 import 'pressable.dart';
 import 'star_rating.dart';
 import '../l10n/lang.dart';
@@ -42,9 +43,11 @@ class RestaurantCard extends StatelessWidget {
       semanticLabel: tr('${r.name}，人均 ${formatPriceShort(r.pricePerPerson)}', '${r.name}, about ${formatPriceShort(r.pricePerPerson)} per person'),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: scheme.surface,
+          color: selected
+              ? Color.alphaBlend(SelectedStyle.of(context).background, scheme.surface)
+              : scheme.surface.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(Radii.lg),
-          border: Border.all(color: scheme.outlineVariant),
+          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
         ),
         child: Stack(
           children: [
@@ -160,7 +163,10 @@ class RestaurantCard extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(Radii.lg),
-                      border: Border.all(color: scheme.primary, width: 2),
+                      border: Border.all(
+                        color: SelectedStyle.of(context).border,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),

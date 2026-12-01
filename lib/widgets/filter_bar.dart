@@ -4,11 +4,14 @@ import '../models/restaurant.dart';
 import '../state/app_scope.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../theme/brand_colors.dart';
 import 'adaptive_panel.dart';
+import 'glass.dart';
 import 'pressable.dart';
 import '../l10n/lang.dart';
 
-/// 胶囊形筛选按钮。选中态切换背景色，hover / 按下有缩放反馈。
+/// 胶囊形筛选按钮。浮在地图上时是玻璃质感；选中态为淡底 + 主色描边，
+/// 不整块填充主色。hover / 按下有缩放反馈。
 class FilterPill extends StatelessWidget {
   const FilterPill({
     super.key,
@@ -18,6 +21,7 @@ class FilterPill extends StatelessWidget {
     this.icon,
     this.trailingIcon,
     this.elevated = false,
+    this.iconColor,
   });
 
   final String label;
@@ -29,11 +33,75 @@ class FilterPill extends StatelessWidget {
   /// 浮在地图上时加阴影，和底图区分开。
   final bool elevated;
 
+  /// 未选中时图标的点缀色（如折扣用金色、营业中用绿色）。
+  final Color? iconColor;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final foreground = selected ? scheme.onPrimaryContainer : scheme.onSurface;
+    final sel = SelectedStyle.of(context);
+    final foreground = selected ? sel.foreground : scheme.onSurface;
+    final iconFg = selected ? sel.foreground : (iconColor ?? scheme.onSurfaceVariant);
+
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 16, color: iconFg),
+          const SizedBox(width: Space.xs + 2),
+        ],
+        Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: foreground,
+            fontWeight: selected ? FontWeight.w700 : null,
+          ),
+        ),
+        if (trailingIcon != null) ...[
+          const SizedBox(width: Space.xxs),
+          Icon(trailingIcon, size: 18, color: foreground),
+        ],
+      ],
+    );
+    final pad = EdgeInsets.only(
+      left: icon == null ? Space.md + 2 : Space.md,
+      right: trailingIcon == null ? Space.md + 2 : Space.sm,
+    );
+
+    // 地图上：玻璃底，选中时叠一层淡色 + 描边
+    if (elevated) {
+      return Pressable(
+        onTap: onTap,
+        borderRadius: Radii.pill,
+        hoverScale: 1.03,
+        pressScale: 0.95,
+        selected: selected,
+        semanticLabel: label,
+        child: SizedBox(
+          height: 36,
+          child: Glass(
+            borderRadius: BorderRadius.circular(Radii.pill),
+            child: AnimatedContainer(
+              duration: Motion.fast,
+              curve: Motion.curve,
+              padding: pad,
+              decoration: BoxDecoration(
+                color: selected ? sel.background : Colors.transparent,
+                borderRadius: BorderRadius.circular(Radii.pill),
+                border: Border.all(
+                  color: selected ? sel.border : Colors.transparent,
+                  width: 1.2,
+                ),
+              ),
+              child: row,
+            ),
+          ),
+        ),
+      );
+    }
 
     return Pressable(
       onTap: onTap,
@@ -46,37 +114,16 @@ class FilterPill extends StatelessWidget {
         duration: Motion.fast,
         curve: Motion.curve,
         height: 36,
-        padding: EdgeInsets.only(
-          left: icon == null ? Space.md + 2 : Space.md,
-          right: trailingIcon == null ? Space.md + 2 : Space.sm,
-        ),
+        padding: pad,
         decoration: BoxDecoration(
-          color: selected ? scheme.primaryContainer : scheme.surface,
+          color: selected ? sel.background : scheme.surface,
           borderRadius: BorderRadius.circular(Radii.pill),
           border: Border.all(
-            color: selected
-                ? scheme.primary.withValues(alpha: 0.45)
-                : scheme.outlineVariant,
+            color: selected ? sel.border : scheme.outlineVariant,
+            width: selected ? 1.2 : 1,
           ),
-          boxShadow: elevated ? Shadows.subtle(theme.brightness) : null,
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, size: 16, color: foreground),
-              const SizedBox(width: Space.xs + 2),
-            ],
-            Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(color: foreground),
-            ),
-            if (trailingIcon != null) ...[
-              const SizedBox(width: Space.xxs),
-              Icon(trailingIcon, size: 18, color: foreground),
-            ],
-          ],
-        ),
+        child: row,
       ),
     );
   }
@@ -101,6 +148,7 @@ class FilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final brand = context.brand;
 
     final pills = <Widget>[
       _MenuPill<PriceFilter>(
@@ -153,6 +201,7 @@ class FilterBar extends StatelessWidget {
       FilterPill(
         label: tr('有折扣', 'Deals'),
         icon: Icons.local_offer_outlined,
+        iconColor: brand.dealFg,
         selected: state.dealsOnly,
         elevated: elevated,
         onTap: state.toggleDealsOnly,
@@ -160,6 +209,7 @@ class FilterBar extends StatelessWidget {
       FilterPill(
         label: tr('学生价', 'Student deals'),
         icon: Icons.school_outlined,
+        iconColor: brand.studentFg,
         selected: state.studentOnly,
         elevated: elevated,
         onTap: state.toggleStudentOnly,
@@ -167,6 +217,7 @@ class FilterBar extends StatelessWidget {
       FilterPill(
         label: tr('营业中', 'Open now'),
         icon: Icons.schedule,
+        iconColor: brand.openFg,
         selected: state.openNow,
         elevated: elevated,
         onTap: state.toggleOpenNow,
@@ -174,6 +225,7 @@ class FilterBar extends StatelessWidget {
       FilterPill(
         label: tr('收藏', 'Saved'),
         icon: state.favoritesOnly ? Icons.favorite : Icons.favorite_border,
+        iconColor: brand.favorite,
         selected: state.favoritesOnly,
         elevated: elevated,
         onTap: state.toggleFavoritesOnly,

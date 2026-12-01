@@ -4,6 +4,7 @@ import '../state/app_scope.dart';
 import '../state/app_state.dart';
 import '../theme/brand_colors.dart';
 import '../theme/tokens.dart';
+import 'glass.dart';
 import 'pressable.dart';
 import '../l10n/lang.dart';
 
@@ -48,8 +49,7 @@ class MapControls extends StatelessWidget {
           icon: Icons.directions_transit,
           tooltip: tr('附近公交到站', 'Nearby departures'),
           onTap: onTransit,
-          background: brand.transit,
-          foreground: brand.onTransit,
+          foreground: brand.transit,
         ),
       ],
     );
@@ -88,15 +88,11 @@ class RoundIconButton extends StatelessWidget {
       borderRadius: Radii.pill,
       hoverScale: 1.06,
       pressScale: 0.9,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: background ?? scheme.surface,
-          shape: BoxShape.circle,
-          boxShadow: Shadows.subtle(theme.brightness),
-        ),
-        child: AnimatedSwitcher(
+      child: SizedBox.square(
+        dimension: 44,
+        child: _maybeGlass(
+          background,
+          AnimatedSwitcher(
           duration: Motion.fast,
           child: busy
               ? Padding(
@@ -105,10 +101,19 @@ class RoundIconButton extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2, color: fg),
                 )
               : Icon(icon, key: ValueKey(icon), size: 20, color: fg),
+          ),
         ),
       ),
     );
   }
+
+  /// 默认玻璃底；指定了 [background] 时用实色圆。
+  Widget _maybeGlass(Color? background, Widget child) => background == null
+      ? Glass(circle: true, child: Center(child: child))
+      : DecoratedBox(
+          decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+          child: Center(child: child),
+        );
 }
 
 /// 中英文切换：按钮上显示要切换到的语言。

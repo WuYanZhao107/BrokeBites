@@ -15,6 +15,7 @@ import '../widgets/adaptive_panel.dart';
 import '../widgets/app_menu.dart';
 import '../widgets/common.dart';
 import '../widgets/filter_bar.dart';
+import '../widgets/glass.dart';
 import '../widgets/map_controls.dart';
 import '../widgets/restaurant_detail.dart';
 import '../widgets/restaurant_map.dart';
@@ -26,8 +27,8 @@ import '../l10n/lang.dart';
 /// 首页：地图 + 列表 + 详情，按屏幕宽度切换三种布局。
 ///
 /// - 手机（< 768）：全屏地图，顶部浮动搜索栏，底部可拖动的列表面板，详情用底部面板
-/// - 平板（768–1279）：左侧 360px 列表 + 右侧地图，详情浮在地图左上
-/// - 桌面（≥ 1280）：左侧 420px 列表 + 右侧地图，详情面板更宽
+/// - 平板（768–1279）：地图铺满，左侧 360px 玻璃面板浮在地图上，详情浮在面板右边
+/// - 桌面（≥ 1280）：同上，面板 420px，详情面板更宽
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -40,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _mapReady = false;
   bool _autoLocated = false;
   bool _mobileLayout = true;
+  double _panelWidth = 0;
 
   /// 监听区域筛选：选了某个区时，地图移到这个区的店。
   AppState? _state;
@@ -102,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
         coordinates: points,
         padding: _mobileLayout
             ? EdgeInsets.fromLTRB(40, top + 170, 40, 320)
-            : const EdgeInsets.all(64),
+            : EdgeInsets.fromLTRB(_panelWidth + 64, 64, 64, 64),
         maxZoom: 16,
       ),
     );
@@ -186,6 +188,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final size = ScreenSize.fromWidth(MediaQuery.sizeOf(context).width);
     _mobileLayout = size == ScreenSize.mobile;
+    _panelWidth = switch (size) {
+      ScreenSize.mobile => 0,
+      ScreenSize.tablet => 360,
+      ScreenSize.desktop => 420,
+    };
 
     return CallbackShortcuts(
       bindings: {
@@ -229,57 +236,55 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildWide(BuildContext context, {required double panelWidth}) {
     final state = AppScope.of(context);
-    final theme = Theme.of(context);
     final selected = state.selected;
     final detailWidth = panelWidth == 420 ? 400.0 : 360.0;
+    const gap = Space.lg;
 
-    return Row(
+    // 地图铺满，列表面板和详情都是浮在地图上的玻璃卡片
+    return Stack(
       children: [
-        SizedBox(
+        Positioned.fill(child: _map(mobile: false)),
+        Positioned(top: gap, right: gap, child: _controls()),
+        Positioned(
+          top: gap,
+          bottom: gap,
+          left: gap,
           width: panelWidth,
-          child: ColoredBox(
-            color: theme.colorScheme.surfaceContainerLow,
+          child: Glass(
+            level: GlassLevel.strong,
+            borderRadius: BorderRadius.circular(Radii.xl),
             child: _SidePanel(onOpen: (r) => _open(r, asSheet: false)),
           ),
         ),
-        const VerticalDivider(width: 1),
-        Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(child: _map(mobile: false)),
-              Positioned(top: Space.lg, right: Space.lg, child: _controls()),
-              Positioned(
-                top: Space.lg,
-                bottom: Space.lg,
-                left: Space.lg,
-                width: detailWidth,
-                child: AnimatedSwitcher(
-                  duration: Motion.normal,
-                  switchInCurve: Motion.curve,
-                  switchOutCurve: Curves.easeIn,
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.topLeft,
-                    children: [...previous, ?current],
-                  ),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(-0.06, 0),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  ),
-                  child: selected == null
-                      ? const SizedBox.shrink(key: ValueKey('none'))
-                      : _DetailCard(
-                          key: ValueKey(selected.id),
-                          restaurantId: selected.id,
-                        ),
-                ),
+        Positioned(
+          top: gap,
+          bottom: gap,
+          left: gap * 2 + panelWidth,
+          width: detailWidth,
+          child: AnimatedSwitcher(
+            duration: Motion.normal,
+            switchInCurve: Motion.curve,
+            switchOutCurve: Curves.easeIn,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topLeft,
+              children: [...previous, ?current],
+            ),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(-0.06, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
               ),
-            ],
+            ),
+            child: selected == null
+                ? const SizedBox.shrink(key: ValueKey('none'))
+                : _DetailCard(
+                    key: ValueKey(selected.id),
+                    restaurantId: selected.id,
+                  ),
           ),
         ),
       ],
@@ -287,7 +292,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildMobile(BuildContext context) {
-    final theme = Theme.of(context);
     final topInset = MediaQuery.paddingOf(context).top;
 
     return Stack(
@@ -301,26 +305,33 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(Radii.lg),
-                  boxShadow: Shadows.floating(theme.brightness),
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.all(Space.sm),
-                  child: Row(
-                    children: [
-                      SizedBox(width: Space.xs),
-                      BrandMark(size: 32),
-                      SizedBox(width: Space.sm),
-                      Expanded(child: SearchField(dense: true)),
-                      LanguageToggleButton(),
-                      ThemeToggleButton(),
-                      AppMenuButton(),
-                    ],
+              // 玻璃搜索胶囊 + 三个玻璃圆按钮
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: Glass(
+                        borderRadius: BorderRadius.circular(Radii.pill),
+                        padding: const EdgeInsets.only(left: Space.sm),
+                        child: const Row(
+                          children: [
+                            BrandMark(size: 30),
+                            Expanded(
+                              child: SearchField(dense: true, onGlass: true),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: Space.sm),
+                  const GlassCircle(child: LanguageToggleButton()),
+                  const SizedBox(width: Space.xs + 2),
+                  const GlassCircle(child: ThemeToggleButton()),
+                  const SizedBox(width: Space.xs + 2),
+                  const GlassCircle(child: AppMenuButton()),
+                ],
               ),
               const SizedBox(height: Space.xs),
               const FilterBar(elevated: true),
@@ -339,19 +350,12 @@ class _HomeScreenState extends State<HomeScreen> {
           maxChildSize: 0.92,
           snap: true,
           snapSizes: const [0.36],
-          builder: (context, controller) => DecoratedBox(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(Radii.xl),
-              ),
-              boxShadow: Shadows.floating(theme.brightness),
+          builder: (context, controller) => Glass(
+            level: GlassLevel.strong,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(Radii.xl),
             ),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(Radii.xl),
-              ),
-              child: ResultsList(
+            child: ResultsList(
                 controller: controller,
                 onOpen: (r) => _open(r, asSheet: true),
                 leading: const [
@@ -365,9 +369,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         0,
                       ),
                     ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -456,19 +459,12 @@ class _DetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(Radii.xl),
-        boxShadow: Shadows.floating(theme.brightness),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radii.xl),
-        child: RestaurantDetail(
-          restaurantId: restaurantId,
-          onClose: () => AppScope.read(context).select(null),
-        ),
+    return Glass(
+      level: GlassLevel.strong,
+      borderRadius: BorderRadius.circular(Radii.xl),
+      child: RestaurantDetail(
+        restaurantId: restaurantId,
+        onClose: () => AppScope.read(context).select(null),
       ),
     );
   }

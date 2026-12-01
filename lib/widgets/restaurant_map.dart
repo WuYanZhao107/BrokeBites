@@ -10,6 +10,7 @@ import '../state/app_scope.dart';
 import '../theme/brand_colors.dart';
 import '../theme/tokens.dart';
 import '../utils/format.dart';
+import 'glass.dart';
 import 'pressable.dart';
 import '../l10n/lang.dart';
 
@@ -117,7 +118,7 @@ class RestaurantMap extends StatelessWidget {
   }
 }
 
-/// 价格气泡标记。有折扣的用主色填充；选中时反色并放大。
+/// 价格气泡标记。有折扣的用淡陶土底；选中时加主色粗描边并放大（不整块填色）。
 class _PriceMarker extends StatelessWidget {
   const _PriceMarker({
     required this.restaurant,
@@ -138,16 +139,18 @@ class _PriceMarker extends StatelessWidget {
     final brand = context.brand;
     final deal = restaurant.hasDeal;
 
+    final sel = SelectedStyle.of(context);
     final background = selected
-        ? scheme.inverseSurface
+        ? Color.alphaBlend(sel.background, scheme.surface)
         : deal
-            ? scheme.primary
+            ? Color.alphaBlend(sel.background, scheme.surface)
             : scheme.surface;
-    final foreground = selected
-        ? scheme.onInverseSurface
+    final foreground = selected || deal ? sel.foreground : scheme.onSurface;
+    final borderColor = selected
+        ? sel.border
         : deal
-            ? scheme.onPrimary
-            : scheme.onSurface;
+            ? sel.border.withValues(alpha: 0.5)
+            : scheme.outline.withValues(alpha: 0.6);
 
     return Align(
       alignment: Alignment.bottomCenter,
@@ -175,9 +178,10 @@ class _PriceMarker extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: background,
                   borderRadius: BorderRadius.circular(Radii.pill),
-                  border: deal || selected
-                      ? null
-                      : Border.all(color: scheme.outline.withValues(alpha: 0.6)),
+                  border: Border.all(
+                    color: borderColor,
+                    width: selected ? 2 : 1,
+                  ),
                   boxShadow: Shadows.subtle(theme.brightness),
                 ),
                 child: Row(
@@ -187,7 +191,7 @@ class _PriceMarker extends StatelessWidget {
                       Icon(
                         Icons.favorite,
                         size: 12,
-                        color: deal || selected ? foreground : brand.favorite,
+                        color: brand.favorite,
                       ),
                       const SizedBox(width: Space.xxs + 1),
                     ],
@@ -203,7 +207,7 @@ class _PriceMarker extends StatelessWidget {
               ),
               CustomPaint(
                 size: const Size(10, 6),
-                painter: _PointerPainter(background),
+                painter: _PointerPainter(selected ? sel.border : background),
               ),
             ],
           ),

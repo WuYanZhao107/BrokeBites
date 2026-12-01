@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FAF7F2",
-    "theme_color": "#C2410C",
+    "theme_color": "#B8684A",
     "description": "墨尔本便宜吃饭地图：人均、折扣、学生价、实时公交",
     "orientation": "any",
     "lang": "zh-CN",

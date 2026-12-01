@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'brand_logo.dart';
+
 import '../models/opening_hours.dart';
 import '../models/restaurant.dart';
 import '../state/app_state.dart';
@@ -194,23 +196,7 @@ class BrandMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox.square(
-      dimension: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.primary,
-          borderRadius: BorderRadius.circular(size * 0.3),
-        ),
-        child: Icon(
-          Icons.ramen_dining,
-          size: size * 0.55,
-          color: scheme.onPrimary,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BrandLogo(size: size);
 }
 
 /// 空状态 / 错误状态。
